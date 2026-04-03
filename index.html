@@ -1,0 +1,2257 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TrussLab Pro — Análisis de Armaduras & Asesoría Fideo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;600;700&family=Syne:wght@400;600;700;800;900&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mathjs/11.8.0/math.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+:root {
+  --bg: #07090e;
+  --bg2: #0d1018;
+  --bg3: #131720;
+  --bg4: #1a2030;
+  --border: #1e2738;
+  --border2: #2a3550;
+  --text: #e8edf5;
+  --text2: #8899b4;
+  --text3: #4a5a72;
+  --accent: #00d4ff;
+  --accent2: #0099cc;
+  --gold: #f5c842;
+  --gold2: #e6a800;
+  --green: #00e676;
+  --red: #ff4444;
+  --blue: #4488ff;
+  --orange: #ff8c00;
+  --purple: #b066ff;
+  --tension: #ff4444;
+  --compression: #4488ff;
+  --zero: #3a4a5e;
+  --reaction: #00e676;
+  --load: #ff8c00;
+  --shadow: 0 8px 32px rgba(0,0,0,0.6);
+  --radius: 10px;
+  --glow: 0 0 20px rgba(0,212,255,0.15);
+}
+[data-theme="light"] {
+  --bg: #f2f5fa;
+  --bg2: #e8edf5;
+  --bg3: #dde3ee;
+  --bg4: #c8d2e3;
+  --border: #b0bdd4;
+  --border2: #8899b4;
+  --text: #0d1018;
+  --text2: #2a3550;
+  --text3: #4a5a72;
+  --glow: 0 0 20px rgba(0,153,204,0.1);
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: 'DM Sans', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+/* ── LANDING HERO ─────────────────────────────────────────────── */
+#landingPage {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  overflow: hidden;
+}
+#landingPage::before {
+  content: '';
+  position: fixed; inset: 0;
+  background:
+    radial-gradient(ellipse 60% 50% at 70% 20%, rgba(0,212,255,0.07) 0%, transparent 60%),
+    radial-gradient(ellipse 40% 60% at 20% 80%, rgba(176,102,255,0.05) 0%, transparent 50%);
+  pointer-events: none; z-index: 0;
+}
+/* Animated grid background */
+#landingPage::after {
+  content: '';
+  position: fixed; inset: 0;
+  background-image:
+    linear-gradient(var(--border) 1px, transparent 1px),
+    linear-gradient(90deg, var(--border) 1px, transparent 1px);
+  background-size: 48px 48px;
+  opacity: 0.4;
+  pointer-events: none; z-index: 0;
+  animation: gridScroll 20s linear infinite;
+}
+@keyframes gridScroll { from { background-position: 0 0; } to { background-position: 48px 48px; } }
+
+/* NAV */
+.nav {
+  position: sticky; top: 0; z-index: 200;
+  padding: 0 40px;
+  height: 64px;
+  display: flex; align-items: center; justify-content: space-between;
+  background: rgba(7,9,14,0.85);
+  backdrop-filter: blur(20px);
+  border-bottom: 1px solid var(--border);
+}
+[data-theme="light"] .nav { background: rgba(242,245,250,0.88); }
+.nav-logo {
+  font-family: 'Syne', sans-serif;
+  font-size: 22px; font-weight: 900;
+  letter-spacing: -1px;
+  display: flex; align-items: center; gap: 10px;
+}
+.nav-logo .dot { color: var(--accent); }
+.nav-logo .pro-tag {
+  font-size: 10px; font-weight: 700; letter-spacing: 1.5px;
+  padding: 3px 7px; border-radius: 4px;
+  background: linear-gradient(135deg, var(--gold2), var(--gold));
+  color: #000; margin-left: 4px; vertical-align: middle;
+}
+.nav-links { display: flex; align-items: center; gap: 24px; }
+.nav-link {
+  font-size: 13px; font-weight: 500; color: var(--text2);
+  text-decoration: none; cursor: pointer;
+  transition: color 0.2s;
+}
+.nav-link:hover { color: var(--accent); }
+.nav-cta {
+  font-family: 'Syne', sans-serif;
+  font-size: 13px; font-weight: 700;
+  padding: 9px 20px; border-radius: 8px;
+  border: none; cursor: pointer;
+  background: linear-gradient(135deg, var(--accent2), var(--accent));
+  color: #000; transition: all 0.2s;
+  box-shadow: 0 4px 16px rgba(0,212,255,0.3);
+}
+.nav-cta:hover { transform: translateY(-1px); box-shadow: 0 6px 24px rgba(0,212,255,0.45); }
+.theme-btn {
+  width: 36px; height: 36px; border-radius: 8px;
+  border: 1px solid var(--border2); background: var(--bg3);
+  color: var(--text2); cursor: pointer; font-size: 16px;
+  display: flex; align-items: center; justify-content: center;
+  transition: all 0.2s;
+}
+.theme-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+/* HERO */
+.hero {
+  position: relative; z-index: 1;
+  padding: 80px 40px 60px;
+  max-width: 1200px; margin: 0 auto;
+  display: grid; grid-template-columns: 1fr 1fr; gap: 60px;
+  align-items: center;
+}
+.hero-badge {
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 6px 14px; border-radius: 100px;
+  border: 1px solid rgba(0,212,255,0.3);
+  background: rgba(0,212,255,0.06);
+  font-size: 11px; font-weight: 600; letter-spacing: 1px;
+  color: var(--accent); text-transform: uppercase;
+  margin-bottom: 24px;
+  animation: fadeUp 0.8s ease both;
+}
+.pulse-dot {
+  width: 6px; height: 6px; border-radius: 50%;
+  background: var(--accent);
+  animation: pulse 2s infinite;
+}
+@keyframes pulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:0.5;transform:scale(1.5)} }
+.hero-title {
+  font-family: 'Syne', sans-serif;
+  font-size: clamp(36px, 5vw, 58px);
+  font-weight: 900; line-height: 1.05;
+  letter-spacing: -2px;
+  margin-bottom: 20px;
+  animation: fadeUp 0.8s 0.1s ease both;
+}
+.hero-title .line2 { color: var(--accent); display: block; }
+.hero-title .line3 { color: var(--gold); display: block; }
+.hero-sub {
+  font-size: 16px; line-height: 1.7; color: var(--text2);
+  max-width: 480px; margin-bottom: 36px;
+  animation: fadeUp 0.8s 0.2s ease both;
+  font-weight: 400;
+}
+.hero-actions {
+  display: flex; gap: 12px; flex-wrap: wrap;
+  animation: fadeUp 0.8s 0.3s ease both;
+}
+.btn-hero-primary {
+  font-family: 'Syne', sans-serif;
+  font-size: 15px; font-weight: 700;
+  padding: 14px 28px; border-radius: 10px;
+  border: none; cursor: pointer;
+  background: linear-gradient(135deg, var(--accent2), var(--accent));
+  color: #000; transition: all 0.25s;
+  box-shadow: 0 4px 20px rgba(0,212,255,0.35);
+  display: flex; align-items: center; gap: 8px;
+}
+.btn-hero-primary:hover { transform: translateY(-2px); box-shadow: 0 8px 30px rgba(0,212,255,0.5); }
+.btn-hero-secondary {
+  font-family: 'DM Sans', sans-serif;
+  font-size: 14px; font-weight: 600;
+  padding: 14px 24px; border-radius: 10px;
+  border: 1px solid var(--border2);
+  background: rgba(255,255,255,0.03);
+  color: var(--text2); cursor: pointer; transition: all 0.2s;
+}
+.btn-hero-secondary:hover { border-color: var(--accent); color: var(--accent); }
+
+/* Hero canvas preview */
+.hero-visual {
+  position: relative;
+  animation: fadeUp 0.8s 0.4s ease both;
+}
+.hero-canvas-card {
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  overflow: hidden;
+  box-shadow: var(--shadow), var(--glow);
+}
+.hero-canvas-topbar {
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; gap: 8px;
+}
+.dot-r{width:10px;height:10px;border-radius:50%;background:#ff5f57;}
+.dot-y{width:10px;height:10px;border-radius:50%;background:#febc2e;}
+.dot-g{width:10px;height:10px;border-radius:50%;background:#28c840;}
+.hero-canvas-topbar span { font-size: 11px; color: var(--text3); margin-left: 6px; font-family: 'JetBrains Mono', monospace; }
+#heroCanvas { display: block; width: 100%; height: 260px; }
+
+/* STATS */
+.stats-row {
+  position: relative; z-index: 1;
+  max-width: 1200px; margin: 0 auto 60px;
+  padding: 0 40px;
+  display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px;
+  animation: fadeUp 0.8s 0.5s ease both;
+}
+.stat-card {
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 20px 24px;
+  transition: all 0.2s;
+}
+.stat-card:hover { border-color: var(--accent); transform: translateY(-2px); }
+.stat-num {
+  font-family: 'Syne', sans-serif;
+  font-size: 32px; font-weight: 900;
+  color: var(--accent); letter-spacing: -1px;
+}
+.stat-label { font-size: 12px; color: var(--text3); margin-top: 4px; font-weight: 500; }
+
+/* TRUSS LIBRARY SECTION */
+.library-section {
+  position: relative; z-index: 1;
+  max-width: 1200px; margin: 0 auto 60px;
+  padding: 0 40px;
+}
+.section-label {
+  font-size: 11px; font-weight: 700; letter-spacing: 2px;
+  text-transform: uppercase; color: var(--accent);
+  margin-bottom: 8px;
+}
+.section-title {
+  font-family: 'Syne', sans-serif;
+  font-size: 32px; font-weight: 800; letter-spacing: -1px;
+  margin-bottom: 8px;
+}
+.section-sub { font-size: 14px; color: var(--text2); margin-bottom: 32px; }
+
+.library-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+}
+.truss-card {
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 14px;
+  cursor: pointer;
+  transition: all 0.25s;
+  position: relative;
+  overflow: hidden;
+}
+.truss-card::before {
+  content: '';
+  position: absolute; inset: 0;
+  background: linear-gradient(135deg, rgba(0,212,255,0.05), transparent);
+  opacity: 0; transition: opacity 0.25s;
+}
+.truss-card:hover { border-color: var(--accent); transform: translateY(-3px); box-shadow: 0 8px 24px rgba(0,212,255,0.1); }
+.truss-card:hover::before { opacity: 1; }
+.truss-card.active {
+  border-color: var(--accent);
+  background: rgba(0,212,255,0.06);
+  box-shadow: 0 0 0 1px var(--accent), 0 8px 24px rgba(0,212,255,0.15);
+}
+.truss-card canvas { display: block; width: 100%; height: 70px; }
+.truss-card-name {
+  font-family: 'Syne', sans-serif;
+  font-size: 12px; font-weight: 700;
+  margin-top: 8px; color: var(--text);
+  letter-spacing: 0.3px;
+}
+.truss-card-type {
+  font-size: 10px; color: var(--text3);
+  margin-top: 2px; font-family: 'JetBrains Mono', monospace;
+}
+.truss-card-badge {
+  position: absolute; top: 8px; right: 8px;
+  font-size: 9px; font-weight: 700; letter-spacing: 0.5px;
+  padding: 2px 6px; border-radius: 3px;
+  text-transform: uppercase;
+}
+.badge-classic { background: rgba(0,212,255,0.12); color: var(--accent); }
+.badge-adv { background: rgba(176,102,255,0.12); color: var(--purple); }
+.badge-popular { background: rgba(245,200,66,0.12); color: var(--gold); }
+
+/* GIFT SECTION */
+.gift-section {
+  position: relative; z-index: 1;
+  max-width: 1200px; margin: 0 auto 60px;
+  padding: 0 40px;
+}
+.gift-grid {
+  display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px;
+}
+.gift-card {
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 28px;
+  position: relative; overflow: hidden;
+  transition: all 0.2s;
+}
+.gift-card:hover { border-color: var(--border2); transform: translateY(-2px); }
+.gift-icon {
+  font-size: 32px; margin-bottom: 16px;
+  display: block;
+}
+.gift-title {
+  font-family: 'Syne', sans-serif;
+  font-size: 16px; font-weight: 700; margin-bottom: 8px;
+}
+.gift-desc { font-size: 13px; color: var(--text2); line-height: 1.6; }
+.gift-tag {
+  display: inline-block; margin-top: 14px;
+  font-size: 10px; font-weight: 700; letter-spacing: 1px;
+  padding: 4px 10px; border-radius: 4px; text-transform: uppercase;
+}
+.gift-tag-free { background: rgba(0,230,118,0.1); color: var(--green); border: 1px solid rgba(0,230,118,0.2); }
+.gift-tag-exclusive { background: rgba(245,200,66,0.1); color: var(--gold); border: 1px solid rgba(245,200,66,0.2); }
+.gift-card-accent { border-color: rgba(245,200,66,0.3); background: linear-gradient(135deg, var(--bg2), rgba(245,200,66,0.03)); }
+
+/* CTA BAND */
+.cta-band {
+  position: relative; z-index: 1;
+  max-width: 1200px; margin: 0 auto 80px;
+  padding: 0 40px;
+}
+.cta-inner {
+  background: linear-gradient(135deg, rgba(0,212,255,0.08), rgba(176,102,255,0.06));
+  border: 1px solid rgba(0,212,255,0.2);
+  border-radius: 20px;
+  padding: 48px;
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 32px;
+}
+.cta-text h2 {
+  font-family: 'Syne', sans-serif;
+  font-size: 28px; font-weight: 800; letter-spacing: -0.5px;
+  margin-bottom: 8px;
+}
+.cta-text p { font-size: 14px; color: var(--text2); }
+.btn-cta-big {
+  font-family: 'Syne', sans-serif;
+  font-size: 15px; font-weight: 700;
+  padding: 16px 36px; border-radius: 10px;
+  border: none; cursor: pointer; white-space: nowrap;
+  background: linear-gradient(135deg, var(--gold2), var(--gold));
+  color: #000; transition: all 0.25s;
+  box-shadow: 0 4px 20px rgba(245,200,66,0.3);
+}
+.btn-cta-big:hover { transform: translateY(-2px); box-shadow: 0 8px 32px rgba(245,200,66,0.45); }
+
+/* FOOTER */
+footer {
+  position: relative; z-index: 1;
+  border-top: 1px solid var(--border);
+  padding: 24px 40px;
+  text-align: center;
+  font-size: 12px; color: var(--text3);
+}
+
+/* ── APP PAGE ─────────────────────────────────────────────────── */
+#appPage { display: none; flex-direction: column; height: 100vh; }
+
+/* App Header */
+.app-header {
+  height: 52px;
+  background: var(--bg2);
+  border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 0 16px;
+  flex-shrink: 0;
+  position: relative; z-index: 50;
+}
+.app-logo {
+  font-family: 'Syne', sans-serif;
+  font-size: 17px; font-weight: 900; letter-spacing: -0.5px;
+  display: flex; align-items: center; gap: 8px;
+}
+.app-logo .dot { color: var(--accent); }
+.back-btn {
+  font-size: 12px; font-weight: 600; color: var(--text3);
+  background: none; border: none; cursor: pointer;
+  display: flex; align-items: center; gap: 4px; transition: color 0.2s;
+}
+.back-btn:hover { color: var(--accent); }
+.app-header-center {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px; color: var(--text3);
+  display: flex; align-items: center; gap: 16px;
+}
+#isostasyBadge {
+  padding: 3px 10px; border-radius: 4px;
+  font-size: 10px; font-weight: 700; letter-spacing: 0.5px;
+  border: 1px solid var(--border2); color: var(--text3);
+  transition: all 0.3s;
+}
+#isostasyBadge.ok { background: rgba(0,230,118,0.1); border-color: rgba(0,230,118,0.3); color: var(--green); }
+#isostasyBadge.bad { background: rgba(255,68,68,0.1); border-color: rgba(255,68,68,0.3); color: var(--red); }
+
+/* App library bar */
+.lib-bar {
+  background: var(--bg3);
+  border-bottom: 1px solid var(--border);
+  padding: 8px 12px;
+  display: flex; gap: 6px; overflow-x: auto;
+  flex-shrink: 0;
+}
+.lib-bar::-webkit-scrollbar { height: 3px; }
+.lib-bar::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 2px; }
+.lib-chip {
+  flex-shrink: 0;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px; font-weight: 600;
+  padding: 5px 12px; border-radius: 20px;
+  border: 1px solid var(--border2);
+  background: var(--bg4); color: var(--text2);
+  cursor: pointer; white-space: nowrap;
+  transition: all 0.15s;
+}
+.lib-chip:hover { border-color: var(--accent); color: var(--accent); }
+.lib-chip.active { background: rgba(0,212,255,0.1); border-color: var(--accent); color: var(--accent); }
+.lib-chip-custom {
+  border-style: dashed;
+  color: var(--text3);
+}
+
+/* App main layout */
+.app-main {
+  display: grid;
+  grid-template-columns: 400px 1fr;
+  flex: 1;
+  overflow: hidden;
+}
+
+/* Left panel */
+.left-panel {
+  background: var(--bg2);
+  border-right: 1px solid var(--border);
+  overflow-y: auto; display: flex; flex-direction: column;
+}
+.left-panel::-webkit-scrollbar { width: 4px; }
+.left-panel::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 2px; }
+
+.panel-section { padding: 14px; border-bottom: 1px solid var(--border); }
+.sec-head {
+  display: flex; align-items: center; justify-content: space-between;
+  margin-bottom: 10px;
+}
+.sec-title {
+  font-family: 'Syne', sans-serif;
+  font-size: 11px; font-weight: 700; letter-spacing: 1.5px;
+  text-transform: uppercase; color: var(--text2);
+  display: flex; align-items: center; gap: 7px;
+}
+.sdot { width: 5px; height: 5px; border-radius: 50%; flex-shrink: 0; }
+.sdot-n { background: var(--accent); }
+.sdot-e { background: var(--purple); }
+.sdot-l { background: var(--orange); }
+.sdot-p { background: var(--gold); }
+
+.add-btn {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px; font-weight: 600;
+  padding: 4px 10px; border-radius: 5px;
+  border: 1px solid var(--border2); background: var(--bg3);
+  color: var(--text2); cursor: pointer; transition: all 0.15s;
+}
+.add-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+/* Tables */
+.dt { width: 100%; border-collapse: collapse; font-size: 11px; }
+.dt th {
+  padding: 5px 7px; text-align: left;
+  color: var(--text3); font-size: 9px; font-weight: 700;
+  letter-spacing: 0.5px; border-bottom: 1px solid var(--border);
+  background: var(--bg3); text-transform: uppercase;
+}
+.dt td { padding: 2px 3px; border-bottom: 1px solid rgba(30,39,56,0.6); }
+.dt tr:hover td { background: rgba(0,212,255,0.03); }
+.dt input, .dt select {
+  width: 100%; background: transparent; border: 1px solid transparent;
+  color: var(--text); font-family: 'JetBrains Mono', monospace;
+  font-size: 11px; padding: 4px 5px; border-radius: 4px;
+  transition: all 0.15s; outline: none;
+}
+.dt input:focus, .dt select:focus { border-color: var(--accent); background: rgba(0,212,255,0.04); }
+.dt select { background: var(--bg3); cursor: pointer; }
+.idc { color: var(--text3); font-size: 10px; padding: 4px 6px; text-align: center; font-family: 'JetBrains Mono', monospace; }
+.del-btn {
+  width: 20px; height: 20px; border-radius: 4px;
+  border: none; background: transparent; color: var(--text3);
+  cursor: pointer; font-size: 13px;
+  display: flex; align-items: center; justify-content: center;
+  transition: all 0.15s;
+}
+.del-btn:hover { color: var(--red); background: rgba(255,68,68,0.1); }
+
+/* Fideo properties */
+.fideo-section {
+  padding: 14px;
+  border-bottom: 1px solid var(--border);
+  background: linear-gradient(135deg, rgba(245,200,66,0.04), transparent);
+}
+.fideo-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.fideo-field label {
+  display: block; font-size: 9px; font-weight: 700;
+  letter-spacing: 0.5px; text-transform: uppercase;
+  color: var(--text3); margin-bottom: 4px;
+}
+.fideo-field input {
+  width: 100%; background: var(--bg3);
+  border: 1px solid var(--border2); border-radius: 6px;
+  color: var(--text); font-family: 'JetBrains Mono', monospace;
+  font-size: 11px; padding: 6px 8px; outline: none;
+  transition: all 0.15s;
+}
+.fideo-field input:focus { border-color: var(--gold); background: rgba(245,200,66,0.04); }
+
+/* Actions */
+.actions { padding: 14px; display: flex; flex-direction: column; gap: 8px; }
+.btn-calc {
+  font-family: 'Syne', sans-serif; font-size: 13px; font-weight: 700;
+  padding: 12px; border-radius: 8px; border: none; cursor: pointer;
+  background: linear-gradient(135deg, var(--accent2), var(--accent));
+  color: #000; transition: all 0.2s;
+  box-shadow: 0 4px 16px rgba(0,212,255,0.25);
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+}
+.btn-calc:hover { transform: translateY(-1px); box-shadow: 0 6px 24px rgba(0,212,255,0.4); }
+.btn-export {
+  font-family: 'DM Sans', sans-serif; font-size: 12px; font-weight: 600;
+  padding: 10px; border-radius: 8px;
+  border: 1px solid rgba(245,200,66,0.3);
+  background: rgba(245,200,66,0.05); color: var(--gold);
+  cursor: pointer; transition: all 0.2s;
+  display: flex; align-items: center; justify-content: center; gap: 6px;
+}
+.btn-export:hover { background: rgba(245,200,66,0.1); border-color: var(--gold); }
+.btn-pdf {
+  font-family: 'DM Sans', sans-serif; font-size: 12px; font-weight: 600;
+  padding: 10px; border-radius: 8px;
+  border: 1px solid rgba(0,230,118,0.35);
+  background: rgba(0,230,118,0.06); color: var(--green);
+  cursor: pointer; transition: all 0.2s;
+  display: flex; align-items: center; justify-content: center; gap: 6px;
+}
+.btn-pdf:hover { background: rgba(0,230,118,0.13); border-color: var(--green); transform: translateY(-1px); }
+.btn-pdf:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+.btn-clear {
+  font-size: 11px; font-weight: 600; padding: 8px;
+  border-radius: 8px; border: 1px solid var(--border2);
+  background: var(--bg3); color: var(--text3); cursor: pointer;
+  transition: all 0.2s;
+}
+.btn-clear:hover { border-color: var(--red); color: var(--red); }
+
+.msg { margin: 0 14px 8px; padding: 9px 13px; border-radius: 7px; font-size: 11px; font-weight: 600; display: none; }
+.msg.error { background: rgba(255,68,68,0.1); border: 1px solid rgba(255,68,68,0.3); color: var(--red); display: block; }
+.msg.success { background: rgba(0,230,118,0.08); border: 1px solid rgba(0,230,118,0.2); color: var(--green); display: block; }
+
+/* Right panel */
+.right-panel {
+  display: flex; flex-direction: column; overflow: hidden;
+  background: var(--bg);
+}
+.canvas-wrap {
+  flex: 1; position: relative; overflow: hidden;
+  background: var(--bg);
+  min-height: 200px;
+}
+canvas#trussCanvas { display: block; width: 100%; height: 100%; }
+.zoom-controls {
+  position: absolute; top: 10px; right: 10px;
+  display: flex; flex-direction: column; gap: 4px;
+}
+.zoom-btn {
+  width: 28px; height: 28px; border-radius: 6px;
+  background: rgba(13,16,24,0.85); backdrop-filter: blur(4px);
+  border: 1px solid var(--border); color: var(--text2);
+  cursor: pointer; font-size: 15px;
+  display: flex; align-items: center; justify-content: center;
+  transition: all 0.15s;
+}
+.zoom-btn:hover { border-color: var(--accent); color: var(--accent); }
+.canvas-placeholder {
+  position: absolute; inset: 0;
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center; gap: 10px;
+  pointer-events: none; color: var(--text3);
+}
+.canvas-placeholder p { font-size: 12px; opacity: 0.5; }
+.legend {
+  position: absolute; bottom: 10px; right: 10px;
+  background: rgba(7,9,14,0.88); border: 1px solid var(--border);
+  border-radius: 8px; padding: 10px 14px;
+  backdrop-filter: blur(8px);
+  display: flex; flex-direction: column; gap: 5px;
+}
+[data-theme="light"] .legend { background: rgba(242,245,250,0.9); }
+.legend-item { display: flex; align-items: center; gap: 8px; font-size: 10px; color: var(--text2); font-weight: 600; }
+.legend-line { width: 22px; height: 3px; border-radius: 2px; }
+
+/* Results */
+.results-panel {
+  border-top: 1px solid var(--border);
+  background: var(--bg2);
+  max-height: 240px; overflow-y: auto;
+}
+.results-panel::-webkit-scrollbar { width: 4px; }
+.results-panel::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 2px; }
+.res-header {
+  padding: 10px 18px; border-bottom: 1px solid var(--border);
+  font-family: 'Syne', sans-serif; font-size: 11px; font-weight: 700;
+  letter-spacing: 1px; text-transform: uppercase; color: var(--text2);
+  display: flex; align-items: center; justify-content: space-between;
+  position: sticky; top: 0; background: var(--bg2); z-index: 10;
+}
+.res-grid { display: grid; grid-template-columns: 1fr 1fr; }
+.res-block { padding: 12px 18px; border-right: 1px solid var(--border); }
+.res-block:last-child { border-right: none; }
+.res-sub { font-size: 9px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; color: var(--text3); margin-bottom: 9px; }
+.rt { width: 100%; border-collapse: collapse; font-size: 11px; }
+.rt th { padding: 3px 7px; text-align: left; color: var(--text3); font-size: 9px; font-weight: 600; border-bottom: 1px solid var(--border); }
+.rt td { padding: 3px 7px; border-bottom: 1px solid rgba(30,39,56,0.3); }
+.tag { display: inline-block; font-size: 9px; font-weight: 700; letter-spacing: 0.5px; padding: 2px 6px; border-radius: 3px; text-transform: uppercase; }
+.tag-t { background: rgba(255,68,68,0.12); color: var(--tension); }
+.tag-c { background: rgba(68,136,255,0.12); color: var(--compression); }
+.tag-z { background: rgba(58,74,94,0.25); color: var(--text3); }
+.no-res { text-align: center; padding: 20px; color: var(--text3); font-size: 11px; }
+
+/* Efficiency meter */
+.efficiency-bar-wrap {
+  padding: 12px 18px; border-right: 1px solid var(--border);
+  display: flex; flex-direction: column; gap: 6px;
+}
+.eff-label { font-size: 10px; color: var(--text3); font-weight: 600; }
+.eff-bar-bg { height: 8px; background: var(--bg3); border-radius: 4px; overflow: hidden; }
+.eff-bar-fill { height: 100%; border-radius: 4px; transition: width 0.6s ease; }
+.eff-val { font-family: 'Syne', sans-serif; font-size: 20px; font-weight: 900; color: var(--accent); }
+.eff-unit { font-size: 11px; color: var(--text3); }
+
+/* ── ANIMATIONS ───────────────────────────────────────────────── */
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(16px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+.fade-in { animation: fadeIn 0.4s ease both; }
+
+/* ── RESPONSIVE ───────────────────────────────────────────────── */
+@media (max-width: 900px) {
+  .hero { grid-template-columns: 1fr; padding: 40px 20px; }
+  .hero-visual { display: none; }
+  .stats-row { grid-template-columns: 1fr 1fr; padding: 0 20px; }
+  .library-grid { grid-template-columns: repeat(2, 1fr); }
+  .gift-grid { grid-template-columns: 1fr; }
+  .library-section, .gift-section, .cta-band { padding: 0 20px; }
+  .cta-inner { flex-direction: column; }
+  .app-main { grid-template-columns: 1fr; }
+  .left-panel { max-height: 50vh; }
+  .res-grid { grid-template-columns: 1fr; }
+  .res-block { border-right: none; border-bottom: 1px solid var(--border); }
+  .lib-bar { padding: 6px 10px; }
+}
+
+/* Modal */
+.modal-overlay {
+  position: fixed; inset: 0; z-index: 1000;
+  background: rgba(0,0,0,0.7); backdrop-filter: blur(8px);
+  display: flex; align-items: center; justify-content: center;
+  animation: fadeIn 0.2s ease;
+}
+.modal-box {
+  background: var(--bg2); border: 1px solid var(--border);
+  border-radius: 16px; padding: 36px;
+  max-width: 480px; width: 90%;
+  box-shadow: 0 24px 64px rgba(0,0,0,0.7);
+  animation: fadeUp 0.25s ease;
+}
+.modal-box h3 { font-family: 'Syne', sans-serif; font-size: 22px; font-weight: 800; margin-bottom: 12px; }
+.modal-box p { font-size: 13px; color: var(--text2); line-height: 1.7; margin-bottom: 8px; }
+.modal-form { margin-top: 20px; display: flex; flex-direction: column; gap: 10px; }
+.modal-input {
+  background: var(--bg3); border: 1px solid var(--border2);
+  border-radius: 8px; padding: 10px 14px;
+  color: var(--text); font-family: 'DM Sans', sans-serif;
+  font-size: 13px; outline: none; transition: all 0.15s;
+}
+.modal-input:focus { border-color: var(--gold); }
+.modal-actions { display: flex; gap: 10px; margin-top: 8px; }
+.btn-modal-primary {
+  flex: 1; font-family: 'Syne', sans-serif; font-size: 13px; font-weight: 700;
+  padding: 11px; border-radius: 8px; border: none; cursor: pointer;
+  background: linear-gradient(135deg, var(--gold2), var(--gold)); color: #000;
+  transition: all 0.2s;
+}
+.btn-modal-primary:hover { transform: translateY(-1px); }
+.btn-modal-cancel {
+  padding: 11px 20px; border-radius: 8px;
+  border: 1px solid var(--border2); background: var(--bg3);
+  color: var(--text2); cursor: pointer; font-size: 13px; transition: all 0.2s;
+}
+.btn-modal-cancel:hover { border-color: var(--red); color: var(--red); }
+</style>
+</head>
+<body>
+
+<!-- ═══════════════════════════════════════════════════════════════
+  LANDING PAGE
+═══════════════════════════════════════════════════════════════ -->
+<div id="landingPage">
+
+  <!-- NAV -->
+  <nav class="nav">
+    <div class="nav-logo">
+      Truss<span class="dot">Lab</span> <span class="pro-tag">PRO</span>
+    </div>
+    <div class="nav-links">
+      <span class="nav-link" onclick="scrollTo('.library-section')">Biblioteca</span>
+      <span class="nav-link" onclick="scrollTo('.gift-section')">Herramientas</span>
+      <span class="nav-link" onclick="openModal()">Asesoría</span>
+      <button class="theme-btn" id="themeToggle">☀️</button>
+      <button class="nav-cta" onclick="openApp()">▶ Abrir Calculadora</button>
+    </div>
+  </nav>
+
+  <!-- HERO -->
+  <section class="hero">
+    <div>
+      <div class="hero-badge"><span class="pulse-dot"></span>Herramienta gratuita para estudiantes</div>
+      <h1 class="hero-title">
+        Diseña tu<br>
+        <span class="line2">armadura perfecta</span>
+        <span class="line3">de fideo 🍝</span>
+      </h1>
+      <p class="hero-sub">
+        Analiza cualquier estructura plana con el <strong>Método de Rigidez Directa</strong>.
+        Visualiza fuerzas internas, desplazamientos y reacciones en tiempo real.
+        Hecho para competencias universitarias de puentes de fideo.
+      </p>
+      <div class="hero-actions">
+        <button class="btn-hero-primary" onclick="openApp()">
+          🚀 Analizar estructura
+        </button>
+        <button class="btn-hero-secondary" onclick="openModal()">
+          📩 Solicitar asesoría
+        </button>
+      </div>
+    </div>
+    <div class="hero-visual">
+      <div class="hero-canvas-card">
+        <div class="hero-canvas-topbar">
+          <div class="dot-r"></div><div class="dot-y"></div><div class="dot-g"></div>
+          <span>warren_truss_analysis.trl</span>
+        </div>
+        <canvas id="heroCanvas"></canvas>
+      </div>
+    </div>
+  </section>
+
+  <!-- STATS -->
+  <div class="stats-row">
+    <div class="stat-card">
+      <div class="stat-num">8</div>
+      <div class="stat-label">Tipos de armadura incluidos</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-num">100%</div>
+      <div class="stat-label">Cliente — sin servidor</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-num">∞</div>
+      <div class="stat-label">Nodos y elementos</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-num">🎓</div>
+      <div class="stat-label">Asesoría personalizada disponible</div>
+    </div>
+  </div>
+
+  <!-- LIBRARY SECTION -->
+  <section class="library-section">
+    <div class="section-label">Biblioteca de Estructuras</div>
+    <h2 class="section-title">8 Tipologías clásicas listas</h2>
+    <p class="section-sub">Selecciona una y se cargará automáticamente en la calculadora.</p>
+    <div class="library-grid" id="libraryGrid"></div>
+  </section>
+
+  <!-- GIFT / FEATURES SECTION -->
+  <section class="gift-section">
+    <div class="section-label">Herramientas incluidas — sin costo</div>
+    <h2 class="section-title">Más que una calculadora</h2>
+    <p class="section-sub">Todo lo que necesitas para ganar la competencia.</p>
+    <div class="gift-grid">
+      <div class="gift-card gift-card-accent">
+        <span class="gift-icon">⚖️</span>
+        <div class="gift-title">Índice de Eficiencia Estructural</div>
+        <div class="gift-desc">Calcula automáticamente la relación Carga Máxima / Peso Estimado de fideo. Optimiza hasta el último gramo.</div>
+        <span class="gift-tag gift-tag-exclusive">★ Exclusivo</span>
+      </div>
+      <div class="gift-card">
+        <span class="gift-icon">📐</span>
+        <div class="gift-title">Checker 2n = m + r</div>
+        <div class="gift-desc">Verifica instantáneamente si tu armadura es estáticamente determinada, indeterminada o mecanismo.</div>
+        <span class="gift-tag gift-tag-free">Gratis</span>
+      </div>
+      <div class="gift-card">
+        <span class="gift-icon">📄</span>
+        <div class="gift-title">Exportar Reporte HTML</div>
+        <div class="gift-desc">Genera un reporte completo con tablas de fuerzas, desplazamientos y reacciones. Listo para imprimir o presentar.</div>
+        <span class="gift-tag gift-tag-free">Gratis</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- CTA BAND -->
+  <div class="cta-band">
+    <div class="cta-inner">
+      <div class="cta-text">
+        <h2>¿Quieres ganar la competencia de puentes de fideo?</h2>
+        <p>Asesoría personalizada: diseño óptimo, análisis de fallas y estrategia de construcción.</p>
+      </div>
+      <button class="btn-cta-big" onclick="openModal()">
+        📩 Solicitar Asesoría Gratuita
+      </button>
+    </div>
+  </div>
+
+  <footer>
+    TrussLab Pro &mdash; Herramienta de análisis estructural para estudiantes &mdash; Método de Rigidez Directa
+  </footer>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════════
+  APP PAGE
+═══════════════════════════════════════════════════════════════ -->
+<div id="appPage">
+  <header class="app-header">
+    <button class="back-btn" onclick="goHome()">← Volver</button>
+    <div class="app-logo">Truss<span class="dot">Lab</span> <span style="font-size:10px;color:var(--text3);font-family:'JetBrains Mono';font-weight:400;margin-left:6px">Calculadora</span></div>
+    <div class="app-header-center">
+      <span id="isostasyBadge">2n = m+r: —</span>
+      <button class="theme-btn" id="themeToggleApp">☀️</button>
+    </div>
+  </header>
+
+  <!-- Library chips bar -->
+  <div class="lib-bar" id="libBar"></div>
+
+  <div class="app-main">
+    <!-- LEFT -->
+    <div class="left-panel">
+
+      <!-- Fideo Properties -->
+      <div class="fideo-section">
+        <div class="sec-head">
+          <div class="sec-title"><span class="sdot sdot-p"></span> Propiedades de Fideo</div>
+        </div>
+        <div class="fideo-grid">
+          <div class="fideo-field">
+            <label>Sección A (mm²)</label>
+            <input type="number" id="fideoA" value="3.14" step="0.01" title="Área transversal del fideo">
+          </div>
+          <div class="fideo-field">
+            <label>E Fideo (GPa)</label>
+            <input type="number" id="fideoE" value="3.5" step="0.1" title="Módulo de elasticidad">
+          </div>
+          <div class="fideo-field">
+            <label>Peso fideo (g/m)</label>
+            <input type="number" id="fideoDens" value="1.4" step="0.1">
+          </div>
+          <div class="fideo-field">
+            <label>Carga prueba (kN)</label>
+            <input type="number" id="fideoLoad" value="0.1" step="0.01">
+          </div>
+        </div>
+      </div>
+
+      <!-- Nodes -->
+      <div class="panel-section">
+        <div class="sec-head">
+          <div class="sec-title"><span class="sdot sdot-n"></span> Nodos</div>
+          <button class="add-btn" id="addNodeBtn">＋ Nodo</button>
+        </div>
+        <table class="dt" id="nodesTable">
+          <thead><tr><th>#</th><th>X (m)</th><th>Y (m)</th><th>Apoyo</th><th></th></tr></thead>
+          <tbody id="nodesTbody"></tbody>
+        </table>
+      </div>
+
+      <!-- Elements -->
+      <div class="panel-section">
+        <div class="sec-head">
+          <div class="sec-title"><span class="sdot sdot-e"></span> Elementos</div>
+          <button class="add-btn" id="addElemBtn">＋ Barra</button>
+        </div>
+        <table class="dt">
+          <thead><tr><th>#</th><th>N.A</th><th>N.B</th><th>A (mm²)</th><th>E (GPa)</th><th></th></tr></thead>
+          <tbody id="elemsTbody"></tbody>
+        </table>
+      </div>
+
+      <!-- Loads -->
+      <div class="panel-section">
+        <div class="sec-head">
+          <div class="sec-title"><span class="sdot sdot-l"></span> Cargas</div>
+          <button class="add-btn" id="addLoadBtn">＋ Carga</button>
+        </div>
+        <table class="dt">
+          <thead><tr><th>#</th><th>Nodo</th><th>Fx (kN)</th><th>Fy (kN)</th><th></th></tr></thead>
+          <tbody id="loadsTbody"></tbody>
+        </table>
+      </div>
+
+      <!-- Message -->
+      <div class="msg" id="msgBox"></div>
+
+      <!-- Actions -->
+      <div class="actions">
+        <button class="btn-calc" id="calcBtn">▶ Calcular Estructura</button>
+        <button class="btn-export" id="exportBtn">📄 Exportar Reporte HTML</button>
+        <button class="btn-pdf" id="pdfBtn">📥 Descargar PDF</button>
+        <button class="btn-clear" id="clearBtn">✕ Limpiar Todo</button>
+      </div>
+    </div>
+
+    <!-- RIGHT -->
+    <div class="right-panel">
+      <div class="canvas-wrap" id="canvasWrap">
+        <canvas id="trussCanvas"></canvas>
+        <div class="canvas-placeholder" id="placeholder">
+          <svg width="72" height="72" viewBox="0 0 80 80" fill="none" opacity="0.2">
+            <polygon points="10,70 40,10 70,70" stroke="currentColor" stroke-width="2" fill="none"/>
+            <line x1="10" y1="70" x2="70" y2="70" stroke="currentColor" stroke-width="2"/>
+            <line x1="25" y1="40" x2="55" y2="40" stroke="currentColor" stroke-width="2" stroke-dasharray="4,3"/>
+            <circle cx="10" cy="70" r="3" fill="currentColor"/>
+            <circle cx="40" cy="10" r="3" fill="currentColor"/>
+            <circle cx="70" cy="70" r="3" fill="currentColor"/>
+          </svg>
+          <p>Selecciona un tipo o ingresa datos</p>
+        </div>
+        <div class="zoom-controls">
+          <button class="zoom-btn" id="zoomIn">+</button>
+          <button class="zoom-btn" id="zoomOut">−</button>
+          <button class="zoom-btn" id="zoomFit" style="font-size:12px">⊡</button>
+        </div>
+        <div class="legend" id="legendBox" style="display:none">
+          <div class="legend-item"><div class="legend-line" style="background:var(--tension)"></div>Tensión</div>
+          <div class="legend-item"><div class="legend-line" style="background:var(--compression)"></div>Compresión</div>
+          <div class="legend-item"><div class="legend-line" style="background:var(--zero);opacity:0.6"></div>Fuerza cero</div>
+          <div class="legend-item"><div class="legend-line" style="background:var(--green)"></div>Reacción</div>
+        </div>
+      </div>
+
+      <!-- Results -->
+      <div class="results-panel" id="resultsPanel">
+        <div class="res-header">
+          <span>Resultados</span>
+          <span id="resStatus" style="font-size:10px;color:var(--text3);font-family:'JetBrains Mono';font-weight:400">—</span>
+        </div>
+        <div id="resultsContent"><div class="no-res">Calcule la estructura para ver resultados</div></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ADVISORY MODAL -->
+<div class="modal-overlay" id="advisoryModal" style="display:none" onclick="closeModalOutside(event)">
+  <div class="modal-box">
+    <h3>🎓 Asesoría para Puente de Fideo</h3>
+    <p>Te ayudamos a diseñar la estructura óptima para tu competencia universitaria. Análisis de cargas, selección de topología y estrategia de construcción.</p>
+    <p style="margin-top:4px;color:var(--gold);font-weight:600;font-size:12px">✓ Primera consulta sin costo &nbsp;|&nbsp; ✓ Respuesta en 24h</p>
+    <div class="modal-form">
+      <input class="modal-input" type="text" placeholder="Tu nombre" id="mName">
+      <input class="modal-input" type="email" placeholder="Correo electrónico" id="mEmail">
+      <input class="modal-input" type="text" placeholder="Universidad / Carrera" id="mUni">
+      <textarea class="modal-input" rows="3" placeholder="¿Qué necesitas? (fecha competencia, restricciones, material...)" id="mMsg" style="resize:vertical"></textarea>
+    </div>
+    <div class="modal-actions">
+      <button class="btn-modal-cancel" onclick="closeModal()">Cancelar</button>
+      <button class="btn-modal-primary" onclick="submitAdvisory()">📩 Enviar Solicitud</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════════════════════════
+//  TRUSS LIBRARY DEFINITIONS
+// ═══════════════════════════════════════════════════════════════════
+const TRUSS_LIBRARY = {
+  warren: {
+    name: 'Warren', type: 'Clásica', badge: 'popular',
+    desc: 'Triángulos equiláteros alternos',
+    nodes: [{id:1,x:0,y:0,s:'pin'},{id:2,x:2,y:0,s:'none'},{id:3,x:4,y:0,s:'roller_h'},{id:4,x:1,y:1.73,s:'none'},{id:5,x:3,y:1.73,s:'none'}],
+    elems: [{na:1,nb:2},{na:2,nb:3},{na:1,nb:4},{na:4,nb:2},{na:4,nb:5},{na:2,nb:5},{na:5,nb:3}],
+    loads: [{node:4,fx:0,fy:-80},{node:5,fx:0,fy:-80}]
+  },
+  pratt: {
+    name: 'Pratt', type: 'Puentes', badge: 'classic',
+    desc: 'Diagonales en tensión hacia el centro',
+    nodes: [{id:1,x:0,y:0,s:'pin'},{id:2,x:2,y:0,s:'none'},{id:3,x:4,y:0,s:'none'},{id:4,x:6,y:0,s:'roller_h'},{id:5,x:0,y:2,s:'none'},{id:6,x:2,y:2,s:'none'},{id:7,x:4,y:2,s:'none'},{id:8,x:6,y:2,s:'none'}],
+    elems: [{na:1,nb:2},{na:2,nb:3},{na:3,nb:4},{na:5,nb:6},{na:6,nb:7},{na:7,nb:8},{na:1,nb:5},{na:2,nb:6},{na:3,nb:7},{na:4,nb:8},{na:2,nb:7},{na:3,nb:8}],
+    loads: [{node:2,fx:0,fy:-50},{node:3,fx:0,fy:-50}]
+  },
+  howe: {
+    name: 'Howe', type: 'Puentes', badge: 'classic',
+    desc: 'Diagonales en compresión — verticales en tensión',
+    nodes: [{id:1,x:0,y:0,s:'pin'},{id:2,x:2,y:0,s:'none'},{id:3,x:4,y:0,s:'none'},{id:4,x:6,y:0,s:'roller_h'},{id:5,x:0,y:2,s:'none'},{id:6,x:2,y:2,s:'none'},{id:7,x:4,y:2,s:'none'},{id:8,x:6,y:2,s:'none'}],
+    elems: [
+      {na:1,nb:2},{na:2,nb:3},{na:3,nb:4},
+      {na:5,nb:6},{na:6,nb:7},{na:7,nb:8},
+      {na:1,nb:5},{na:2,nb:6},{na:3,nb:7},{na:4,nb:8},
+      {na:5,nb:2},{na:6,nb:3},{na:7,nb:4}
+    ],
+    loads: [{node:6,fx:0,fy:-50},{node:7,fx:0,fy:-50}]
+  },
+  pratt_sq: {
+    name: 'Pratt Cuadrada', type: 'Techo', badge: 'adv',
+    desc: 'Variante con cordón superior horizontal',
+    nodes: [{id:1,x:0,y:0,s:'pin'},{id:2,x:2,y:0,s:'none'},{id:3,x:4,y:0,s:'none'},{id:4,x:6,y:0,s:'roller_h'},{id:5,x:0,y:2,s:'none'},{id:6,x:2,y:2,s:'none'},{id:7,x:4,y:2,s:'none'},{id:8,x:6,y:2,s:'none'}],
+    elems: [{na:1,nb:2},{na:2,nb:3},{na:3,nb:4},{na:5,nb:6},{na:6,nb:7},{na:7,nb:8},{na:1,nb:5},{na:2,nb:6},{na:3,nb:7},{na:4,nb:8},{na:5,nb:2},{na:6,nb:3},{na:7,nb:4}],
+    loads: [{node:6,fx:0,fy:-60},{node:7,fx:0,fy:-60}]
+  },
+  fink: {
+    name: 'Fink', type: 'Techo', badge: 'adv',
+    desc: 'Cumbrera central con ramificaciones en V',
+    nodes: [{id:1,x:0,y:0,s:'pin'},{id:2,x:1,y:1,s:'none'},{id:3,x:2,y:2,s:'none'},{id:4,x:3,y:1,s:'none'},{id:5,x:4,y:0,s:'roller_h'},{id:6,x:1.5,y:0,s:'none'},{id:7,x:2.5,y:0,s:'none'}],
+    elems: [{na:1,nb:2},{na:2,nb:3},{na:3,nb:4},{na:4,nb:5},{na:1,nb:5},{na:2,nb:6},{na:4,nb:7},{na:6,nb:7},{na:1,nb:6},{na:5,nb:7},{na:3,nb:6},{na:3,nb:7}],
+    loads: [{node:3,fx:0,fy:-60},{node:2,fx:0,fy:-30},{node:4,fx:0,fy:-30}]
+  },
+  tijera: {
+    name: 'Tijera', type: 'Techo', badge: 'adv',
+    desc: 'Cordones cruzados — altísima rigidez',
+    nodes: [{id:1,x:0,y:0,s:'pin'},{id:2,x:2,y:0,s:'none'},{id:3,x:4,y:0,s:'roller_h'},{id:4,x:1,y:2,s:'none'},{id:5,x:2,y:1,s:'none'},{id:6,x:3,y:2,s:'none'}],
+    elems: [{na:1,nb:4},{na:4,nb:6},{na:6,nb:3},{na:1,nb:5},{na:5,nb:3},{na:1,nb:2},{na:2,nb:3},{na:4,nb:5},{na:5,nb:6},{na:2,nb:4},{na:2,nb:6}],
+    loads: [{node:4,fx:0,fy:-50},{node:6,fx:0,fy:-50}]
+  },
+  abanico: {
+    name: 'Abanico', type: 'Clásica', badge: 'classic',
+    desc: 'Radiación desde nodo central superior',
+    nodes: [{id:1,x:0,y:0,s:'pin'},{id:2,x:1.5,y:0,s:'none'},{id:3,x:3,y:0,s:'none'},{id:4,x:4.5,y:0,s:'none'},{id:5,x:6,y:0,s:'roller_h'},{id:6,x:3,y:2.5,s:'none'}],
+    elems: [{na:1,nb:2},{na:2,nb:3},{na:3,nb:4},{na:4,nb:5},{na:1,nb:6},{na:6,nb:5},{na:2,nb:6},{na:4,nb:6},{na:3,nb:6}],
+    loads: [{node:6,fx:0,fy:-100}]
+  },
+  pendolon: {
+    name: 'Pendolón', type: 'Histórica', badge: 'classic',
+    desc: 'Tirante central vertical clásico',
+    nodes: [{id:1,x:0,y:0,s:'pin'},{id:2,x:2,y:0,s:'none'},{id:3,x:4,y:0,s:'roller_h'},{id:4,x:0.8,y:1.5,s:'none'},{id:5,x:2,y:2,s:'none'},{id:6,x:3.2,y:1.5,s:'none'}],
+    elems: [{na:1,nb:2},{na:2,nb:3},{na:1,nb:4},{na:4,nb:5},{na:5,nb:6},{na:6,nb:3},{na:4,nb:2},{na:2,nb:6},{na:2,nb:5}],
+    loads: [{node:5,fx:0,fy:-80},{node:4,fx:0,fy:-40},{node:6,fx:0,fy:-40}]
+  }
+};
+
+// ═══════════════════════════════════════════════════════════════════
+//  DATA MODEL
+// ═══════════════════════════════════════════════════════════════════
+let nodes = [], elements = [], loads = [], results = null;
+let nodeCounter = 0, elemCounter = 0, loadCounter = 0;
+let activeLib = null;
+let zoom = 1, panX = 0, panY = 0;
+let dragging = false, lastMx = 0, lastMy = 0;
+
+const $ = id => document.getElementById(id);
+
+// ═══════════════════════════════════════════════════════════════════
+//  PAGE NAVIGATION
+// ═══════════════════════════════════════════════════════════════════
+function openApp(libKey) {
+  $('landingPage').style.display = 'none';
+  $('appPage').style.display = 'flex';
+  setTimeout(() => {
+    resizeCanvas();
+    if (libKey) loadLibrary(libKey);
+    else if (nodes.length === 0) loadLibrary('warren');
+  }, 50);
+}
+function goHome() {
+  $('appPage').style.display = 'none';
+  $('landingPage').style.display = 'block';
+}
+function scrollTo(sel) {
+  document.querySelector(sel)?.scrollIntoView({ behavior: 'smooth' });
+}
+
+// ═══════════════════════════════════════════════════════════════════
+//  RENDER DOM TABLES
+// ═══════════════════════════════════════════════════════════════════
+function renderNodesTable() {
+  const tb = $('nodesTbody');
+  tb.innerHTML = nodes.map((n,i) => `<tr>
+    <td class="idc">N${n.id}</td>
+    <td><input type="number" value="${n.x}" step="any" class="nx"></td>
+    <td><input type="number" value="${n.y}" step="any" class="ny"></td>
+    <td><select class="ns">
+      <option value="none"${n.s==='none'?' selected':''}>Ninguno</option>
+      <option value="pin"${n.s==='pin'?' selected':''}>Pin</option>
+      <option value="roller_h"${n.s==='roller_h'?' selected':''}>Rodadura</option>
+    </select></td>
+    <td><button class="del-btn" onclick="deleteNode(${n.id})">×</button></td>
+  </tr>`).join('');
+  tb.querySelectorAll('tr').forEach((row,i) => {
+    const n = nodes[i];
+    row.querySelector('.nx').oninput = e => { n.x = parseFloat(e.target.value)||0; refresh(); };
+    row.querySelector('.ny').oninput = e => { n.y = parseFloat(e.target.value)||0; refresh(); };
+    row.querySelector('.ns').onchange = e => { n.s = e.target.value; refresh(); };
+  });
+}
+function renderElemsTable() {
+  const tb = $('elemsTbody');
+  tb.innerHTML = elements.map((el,i) => `<tr>
+    <td class="idc">B${el.id}</td>
+    <td><input type="number" value="${el.na}" step="1" class="ena"></td>
+    <td><input type="number" value="${el.nb}" step="1" class="enb"></td>
+    <td><input type="number" value="${(el.A*1e6).toFixed(2)}" step="any" class="eA"></td>
+    <td><input type="number" value="${el.E}" step="any" class="eE"></td>
+    <td><button class="del-btn" onclick="deleteElem(${el.id})">×</button></td>
+  </tr>`).join('');
+  tb.querySelectorAll('tr').forEach((row,i) => {
+    const el = elements[i];
+    row.querySelector('.ena').oninput = e => { el.na = parseInt(e.target.value)||1; refresh(); };
+    row.querySelector('.enb').oninput = e => { el.nb = parseInt(e.target.value)||1; refresh(); };
+    row.querySelector('.eA').oninput  = e => { el.A = (parseFloat(e.target.value)||3.14)/1e6; refresh(); };
+    row.querySelector('.eE').oninput  = e => { el.E = parseFloat(e.target.value)||3.5; refresh(); };
+  });
+}
+function renderLoadsTable() {
+  const tb = $('loadsTbody');
+  tb.innerHTML = loads.map((l,i) => `<tr>
+    <td class="idc">C${l.id}</td>
+    <td><input type="number" value="${l.node}" step="1" class="ln"></td>
+    <td><input type="number" value="${l.fx}" step="any" class="lfx"></td>
+    <td><input type="number" value="${l.fy}" step="any" class="lfy"></td>
+    <td><button class="del-btn" onclick="deleteLoad(${l.id})">×</button></td>
+  </tr>`).join('');
+  tb.querySelectorAll('tr').forEach((row,i) => {
+    const l = loads[i];
+    row.querySelector('.ln').oninput  = e => { l.node = parseInt(e.target.value)||1; refresh(); };
+    row.querySelector('.lfx').oninput = e => { l.fx = parseFloat(e.target.value)||0; refresh(); };
+    row.querySelector('.lfy').oninput = e => { l.fy = parseFloat(e.target.value)||0; refresh(); };
+  });
+}
+
+function refresh() {
+  updateIsostasy();
+  renderCanvas();
+}
+
+// CRUD
+function addNode(x=0,y=0,s='none'){nodeCounter++;nodes.push({id:nodeCounter,x,y,s});renderNodesTable();refresh();}
+function deleteNode(id){nodes=nodes.filter(n=>n.id!==id);elements=elements.filter(e=>e.na!==id&&e.nb!==id);loads=loads.filter(l=>l.node!==id);renderNodesTable();renderElemsTable();renderLoadsTable();refresh();}
+function addElem(na=1,nb=2,Amm=3.14,E=3.5){elemCounter++;elements.push({id:elemCounter,na,nb,A:Amm/1e6,E});renderElemsTable();refresh();}
+function deleteElem(id){elements=elements.filter(e=>e.id!==id);renderElemsTable();refresh();}
+function addLoad(node=1,fx=0,fy=-10){loadCounter++;loads.push({id:loadCounter,node,fx,fy});renderLoadsTable();refresh();}
+function deleteLoad(id){loads=loads.filter(l=>l.id!==id);renderLoadsTable();refresh();}
+
+function clearAll() {
+  nodes=[];elements=[];loads=[];results=null;
+  nodeCounter=0;elemCounter=0;loadCounter=0;zoom=1;panX=0;panY=0;
+  activeLib=null;
+  renderNodesTable();renderElemsTable();renderLoadsTable();
+  renderResults();refresh();clearMsg();
+  document.querySelectorAll('.lib-chip').forEach(c=>c.classList.remove('active'));
+}
+
+// ═══════════════════════════════════════════════════════════════════
+//  ISOSTASY CHECKER  2n = m + r
+// ═══════════════════════════════════════════════════════════════════
+function updateIsostasy() {
+  const n = nodes.length;
+  const m = elements.length;
+  let r = 0;
+  nodes.forEach(nd => {
+    if(nd.s==='pin') r+=2;
+    else if(nd.s==='roller_h') r+=1;
+  });
+  const lhs = 2*n, rhs = m+r;
+  const badge = $('isostasyBadge');
+  if(!badge) return;
+  badge.textContent = `2n=${lhs} | m+r=${rhs}`;
+  if(n===0){badge.className='';badge.style.border='1px solid var(--border2)';badge.style.color='var(--text3)';return;}
+  if(lhs===rhs){badge.className='ok';}
+  else{badge.className='bad';}
+}
+
+// ═══════════════════════════════════════════════════════════════════
+//  LOAD LIBRARY PRESET
+// ═══════════════════════════════════════════════════════════════════
+function loadLibrary(key) {
+  const lib = TRUSS_LIBRARY[key];
+  if(!lib) return;
+  nodes=[];elements=[];loads=[];results=null;
+  nodeCounter=0;elemCounter=0;loadCounter=0;zoom=1;panX=0;panY=0;
+
+  const A_fideo = (parseFloat($('fideoA')?.value)||3.14)/1e6;
+  const E_fideo = parseFloat($('fideoE')?.value)||3.5;
+
+  lib.nodes.forEach(n => {nodeCounter++;nodes.push({id:n.id,x:n.x,y:n.y,s:n.s});if(n.id>nodeCounter)nodeCounter=n.id;});
+  nodeCounter = Math.max(...nodes.map(n=>n.id));
+  lib.elems.forEach(e => {elemCounter++;elements.push({id:elemCounter,na:e.na,nb:e.nb,A:A_fideo,E:E_fideo});});
+  lib.loads.forEach(l => {loadCounter++;loads.push({id:loadCounter,node:l.node,fx:l.fx||0,fy:l.fy||0});});
+
+  activeLib = key;
+  renderNodesTable();renderElemsTable();renderLoadsTable();
+  renderResults();refresh();clearMsg();
+
+  // Update chips
+  document.querySelectorAll('.lib-chip').forEach(c => c.classList.toggle('active', c.dataset.key===key));
+}
+
+// ═══════════════════════════════════════════════════════════════════
+//  BUILD LIBRARY UI (landing + app bar)
+// ═══════════════════════════════════════════════════════════════════
+function buildLandingLibrary() {
+  const grid = $('libraryGrid');
+  if(!grid) return;
+  grid.innerHTML = '';
+  Object.entries(TRUSS_LIBRARY).forEach(([key, lib]) => {
+    const card = document.createElement('div');
+    card.className = 'truss-card';
+    const badgeClass = {popular:'badge-popular',adv:'badge-adv',classic:'badge-classic'}[lib.badge]||'badge-classic';
+    card.innerHTML = `
+      <span class="truss-card-badge ${badgeClass}">${lib.badge==='popular'?'★ Popular':lib.badge==='adv'?'Avanzada':'Clásica'}</span>
+      <canvas width="200" height="80"></canvas>
+      <div class="truss-card-name">${lib.name}</div>
+      <div class="truss-card-type">${lib.type} · ${lib.elems.length}b ${lib.nodes.length}n</div>
+    `;
+    card.onclick = () => openApp(key);
+    grid.appendChild(card);
+    // Draw mini preview
+    drawMiniTruss(card.querySelector('canvas'), lib);
+  });
+}
+function buildAppLibBar() {
+  const bar = $('libBar');
+  if(!bar) return;
+  bar.innerHTML = Object.entries(TRUSS_LIBRARY).map(([key,lib]) =>
+    `<button class="lib-chip${activeLib===key?' active':''}" data-key="${key}" onclick="loadLibrary('${key}')">${lib.name}</button>`
+  ).join('') + `<button class="lib-chip lib-chip-custom" onclick="clearAll()">✏ Personalizada</button>`;
+}
+
+// Mini preview drawing
+function drawMiniTruss(canvas, lib) {
+  const ctx = canvas.getContext('2d');
+  const W = canvas.width, H = canvas.height;
+  ctx.clearRect(0,0,W,H);
+  const xs = lib.nodes.map(n=>n.x), ys = lib.nodes.map(n=>n.y);
+  const mnX=Math.min(...xs),mxX=Math.max(...xs),mnY=Math.min(...ys),mxY=Math.max(...ys);
+  const pad=12;
+  const scX=(W-pad*2)/(mxX-mnX||1), scY=(H-pad*2-8)/(mxY-mnY||1);
+  const sc=Math.min(scX,scY);
+  const ox=pad+(W-pad*2-(mxX-mnX)*sc)/2, oy=H-pad-(H-pad*2-(mxY-mnY)*sc)/2;
+  const toS=(x,y)=>({x:ox+(x-mnX)*sc, y:oy-(y-mnY)*sc});
+  const nm={};lib.nodes.forEach(n=>nm[n.id]=n);
+
+  // Draw elements
+  lib.elems.forEach(e=>{
+    const a=nm[e.na],b=nm[e.nb];if(!a||!b)return;
+    const pa=toS(a.x,a.y),pb=toS(b.x,b.y);
+    ctx.beginPath();ctx.moveTo(pa.x,pa.y);ctx.lineTo(pb.x,pb.y);
+    ctx.strokeStyle='rgba(0,212,255,0.7)';ctx.lineWidth=1.5;ctx.stroke();
+  });
+  // Draw nodes
+  lib.nodes.forEach(n=>{
+    const p=toS(n.x,n.y);
+    ctx.beginPath();ctx.arc(p.x,p.y,3,0,Math.PI*2);
+    ctx.fillStyle=n.s!=='none'?'#00e676':'#00d4ff';ctx.fill();
+  });
+}
+
+// ═══════════════════════════════════════════════════════════════════
+//  CANVAS RENDERING
+// ═══════════════════════════════════════════════════════════════════
+const canvas = $('trussCanvas');
+const ctx = canvas.getContext('2d');
+
+function resizeCanvas() {
+  const wrap = $('canvasWrap');
+  if(!wrap) return;
+  canvas.width = wrap.clientWidth * devicePixelRatio;
+  canvas.height = wrap.clientHeight * devicePixelRatio;
+  canvas.style.width = wrap.clientWidth+'px';
+  canvas.style.height = wrap.clientHeight+'px';
+  renderCanvas();
+}
+window.addEventListener('resize', resizeCanvas);
+
+function computeTransform() {
+  if(nodes.length===0) return {scale:50,ox:canvas.width/2,oy:canvas.height/2};
+  let mnX=Infinity,mxX=-Infinity,mnY=Infinity,mxY=-Infinity;
+  nodes.forEach(n=>{mnX=Math.min(mnX,n.x);mxX=Math.max(mxX,n.x);mnY=Math.min(mnY,n.y);mxY=Math.max(mxY,n.y);});
+  const pad=90*devicePixelRatio;
+  const W=canvas.width-pad*2, H=canvas.height-pad*2;
+  const dX=mxX-mnX||1, dY=mxY-mnY||1;
+  const scale=Math.min(W/dX,H/dY)*zoom;
+  const cx=(mnX+mxX)/2,cy=(mnY+mxY)/2;
+  return {scale,ox:canvas.width/2-cx*scale+panX*devicePixelRatio,oy:canvas.height/2+cy*scale+panY*devicePixelRatio};
+}
+function toScreen(wx,wy,T){return{x:T.ox+wx*T.scale,y:T.oy-wy*T.scale};}
+
+function getC() {
+  const isDark = document.documentElement.getAttribute('data-theme')==='dark';
+  return {
+    text: isDark?'#e8edf5':'#0d1018',
+    text2: isDark?'#8899b4':'#2a3550',
+    text3: isDark?'#4a5a72':'#4a5a72',
+    accent: '#00d4ff', tension:'#ff4444', compression:'#4488ff',
+    zero:'#3a4a5e', load:'#ff8c00', reaction:'#00e676',
+    bg: isDark?'#07090e':'#f2f5fa',
+    purple:'#b066ff', gold:'#f5c842'
+  };
+}
+
+function renderCanvas() {
+  const W=canvas.width,H=canvas.height;
+  const C=getC(); const T=computeTransform();
+  ctx.clearRect(0,0,W,H);
+  ctx.fillStyle=C.bg; ctx.fillRect(0,0,W,H);
+  const dpr=devicePixelRatio;
+
+  // Grid
+  if(nodes.length>0){
+    ctx.fillStyle='rgba(99,115,135,0.12)';
+    const sp=Math.max(T.scale*0.5,24*dpr);
+    for(let gx=T.ox%sp;gx<W;gx+=sp)
+      for(let gy=T.oy%sp;gy<H;gy+=sp){
+        ctx.beginPath();ctx.arc(gx,gy,1.2*dpr,0,Math.PI*2);ctx.fill();
+      }
+  }
+
+  $('placeholder').style.display = nodes.length===0?'flex':'none';
+  $('legendBox').style.display = (results&&results.forces)?'flex':'none';
+
+  const nodeMap={};nodes.forEach(n=>nodeMap[n.id]=n);
+  const hasRes = !!(results&&results.forces);
+
+  // Elements
+  elements.forEach(el=>{
+    const na=nodeMap[el.na],nb=nodeMap[el.nb];if(!na||!nb)return;
+    const pa=toScreen(na.x,na.y,T),pb=toScreen(nb.x,nb.y,T);
+    let color='rgba(0,212,255,0.4)',lw=2.2*dpr,dash=[];
+    let fval=null;
+    if(hasRes&&results.forces[el.id]!==undefined){
+      fval=results.forces[el.id];
+      color=fval>1e-6?C.tension:fval<-1e-6?C.compression:C.zero;
+      if(Math.abs(fval)<1e-6){dash=[7*dpr,4*dpr];lw=1.5*dpr;}
+    }
+    ctx.save();ctx.setLineDash(dash);ctx.strokeStyle=color;ctx.lineWidth=lw;ctx.lineCap='round';
+    ctx.beginPath();ctx.moveTo(pa.x,pa.y);ctx.lineTo(pb.x,pb.y);ctx.stroke();
+    ctx.setLineDash([]);ctx.restore();
+
+    // Force label
+    if(hasRes&&fval!==null){
+      const mx=(pa.x+pb.x)/2,my=(pa.y+pb.y)/2;
+      const angle=Math.atan2(pb.y-pa.y,pb.x-pa.x);
+      const lbl=`${Math.abs(fval)<1?Math.abs(fval).toFixed(3):Math.abs(fval).toFixed(2)} kN`;
+      ctx.save();ctx.translate(mx,my);ctx.rotate(angle);
+      ctx.font=`bold ${10*dpr}px 'JetBrains Mono',monospace`;
+      ctx.textAlign='center';ctx.textBaseline='bottom';
+      const tw=ctx.measureText(lbl).width+10*dpr;
+      const th=13*dpr;
+      ctx.fillStyle='rgba(7,9,14,0.85)';
+      roundRect(ctx,-tw/2,-th-4*dpr,tw,th,3*dpr);ctx.fill();
+      ctx.fillStyle=color;ctx.fillText(lbl,0,-4*dpr);
+      ctx.restore();
+    }
+  });
+
+  // Reaction arrows
+  if(hasRes&&results.reactions){
+    results.reactions.forEach(r=>{
+      const n=nodeMap[r.node];if(!n)return;
+      const p=toScreen(n.x,n.y,T);
+      const al=48*dpr;
+      if(Math.abs(r.fx)>1e-6) drawArrow(ctx,p.x,p.y,p.x+Math.sign(r.fx)*al,p.y,C.reaction,2.5*dpr,`${Math.abs(r.fx).toFixed(1)}kN`,dpr);
+      if(Math.abs(r.fy)>1e-6) drawArrow(ctx,p.x,p.y,p.x,p.y-Math.sign(r.fy)*al,C.reaction,2.5*dpr,`${Math.abs(r.fy).toFixed(1)}kN`,dpr);
+    });
+  }
+
+  // Load arrows
+  loads.forEach(ld=>{
+    const n=nodeMap[ld.node];if(!n)return;
+    const p=toScreen(n.x,n.y,T);const al=55*dpr;
+    if(Math.abs(ld.fx)>1e-9) drawArrow(ctx,p.x-Math.sign(ld.fx)*al,p.y,p.x,p.y,C.load,2.5*dpr,`${Math.abs(ld.fx)}kN`,dpr);
+    if(Math.abs(ld.fy)>1e-9) drawArrow(ctx,p.x,p.y+Math.sign(ld.fy)*al,p.x,p.y,C.load,2.5*dpr,`${Math.abs(ld.fy)}kN`,dpr);
+  });
+
+  // Nodes
+  nodes.forEach(n=>{
+    const p=toScreen(n.x,n.y,T);const r=6*dpr;
+    if(n.s==='pin') drawPin(ctx,p.x,p.y,r,C,dpr);
+    else if(n.s==='roller_h') drawRoller(ctx,p.x,p.y,r,C,dpr);
+    ctx.beginPath();ctx.arc(p.x,p.y,r,0,Math.PI*2);
+    ctx.fillStyle=hasRes?'#00e676':C.accent;ctx.fill();
+    ctx.strokeStyle=C.bg;ctx.lineWidth=2*dpr;ctx.stroke();
+    ctx.font=`bold ${10*dpr}px 'JetBrains Mono',monospace`;
+    ctx.fillStyle=C.text;ctx.textAlign='left';ctx.textBaseline='bottom';
+    ctx.fillText(`N${n.id}`,p.x+8*dpr,p.y-4*dpr);
+    ctx.font=`${9*dpr}px 'JetBrains Mono',monospace`;
+    ctx.fillStyle=C.text3;
+    ctx.fillText(`(${n.x},${n.y})`,p.x+8*dpr,p.y+8*dpr);
+  });
+}
+
+function roundRect(ctx,x,y,w,h,r){
+  ctx.beginPath();ctx.moveTo(x+r,y);ctx.lineTo(x+w-r,y);
+  ctx.quadraticCurveTo(x+w,y,x+w,y+r);ctx.lineTo(x+w,y+h-r);
+  ctx.quadraticCurveTo(x+w,y+h,x+w-r,y+h);ctx.lineTo(x+r,y+h);
+  ctx.quadraticCurveTo(x,y+h,x,y+h-r);ctx.lineTo(x,y+r);
+  ctx.quadraticCurveTo(x,y,x+r,y);ctx.closePath();
+}
+function drawArrow(ctx,x1,y1,x2,y2,color,lw,label,dpr){
+  const angle=Math.atan2(y2-y1,x2-x1),hl=11*dpr;
+  ctx.save();ctx.strokeStyle=color;ctx.fillStyle=color;ctx.lineWidth=lw;ctx.lineCap='round';
+  ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(x2,y2);
+  ctx.lineTo(x2-hl*Math.cos(angle-0.45),y2-hl*Math.sin(angle-0.45));
+  ctx.lineTo(x2-hl*Math.cos(angle+0.45),y2-hl*Math.sin(angle+0.45));
+  ctx.closePath();ctx.fill();
+  if(label){
+    ctx.font=`bold ${10*dpr}px 'JetBrains Mono',monospace`;
+    ctx.textAlign='center';ctx.textBaseline='middle';
+    const perp=angle+Math.PI/2;
+    ctx.fillText(label,(x1+x2)/2+16*dpr*Math.cos(perp),(y1+y2)/2+16*dpr*Math.sin(perp));
+  }
+  ctx.restore();
+}
+function drawPin(ctx,cx,cy,r,C,dpr){
+  const s=15*dpr;ctx.save();
+  ctx.fillStyle='rgba(0,212,255,0.12)';ctx.strokeStyle=C.accent;ctx.lineWidth=1.5*dpr;
+  ctx.beginPath();ctx.moveTo(cx,cy+r);ctx.lineTo(cx-s,cy+r+s);ctx.lineTo(cx+s,cy+r+s);ctx.closePath();
+  ctx.fill();ctx.stroke();
+  ctx.beginPath();ctx.moveTo(cx-s-4*dpr,cy+r+s);ctx.lineTo(cx+s+4*dpr,cy+r+s);ctx.lineWidth=2.5*dpr;ctx.stroke();
+  for(let i=0;i<5;i++){const x0=cx-s+i*(2*s/4);ctx.beginPath();ctx.moveTo(x0,cy+r+s);ctx.lineTo(x0-5*dpr,cy+r+s+7*dpr);ctx.lineWidth=1.5*dpr;ctx.stroke();}
+  ctx.restore();
+}
+function drawRoller(ctx,cx,cy,r,C,dpr){
+  const s=13*dpr;ctx.save();
+  ctx.fillStyle='rgba(176,102,255,0.12)';ctx.strokeStyle='#b066ff';ctx.lineWidth=1.5*dpr;
+  ctx.beginPath();ctx.moveTo(cx,cy+r);ctx.lineTo(cx-s,cy+r+s);ctx.lineTo(cx+s,cy+r+s);ctx.closePath();ctx.fill();ctx.stroke();
+  const wy=cy+r+s+5*dpr;
+  [-s*.6,s*.6].forEach(ox=>{ctx.beginPath();ctx.arc(cx+ox,wy,3.5*dpr,0,Math.PI*2);ctx.fillStyle='#b066ff';ctx.fill();});
+  ctx.beginPath();ctx.moveTo(cx-s-7*dpr,wy+5*dpr);ctx.lineTo(cx+s+7*dpr,wy+5*dpr);ctx.lineWidth=2.5*dpr;ctx.stroke();
+  ctx.restore();
+}
+
+// ═══════════════════════════════════════════════════════════════════
+//  SOLVER — Direct Stiffness Method
+// ═══════════════════════════════════════════════════════════════════
+function solve() {
+  clearMsg(); results=null;
+  const nMap={};nodes.forEach((n,i)=>nMap[n.id]=i);
+  const nn=nodes.length, ndof=nn*2;
+
+  if(nn<2) return showMsg('Se necesitan al menos 2 nodos.','error');
+  if(elements.length<1) return showMsg('Se necesita al menos 1 elemento.','error');
+  const coords=nodes.map(n=>`${n.x}_${n.y}`);
+  if(new Set(coords).size!==nn) return showMsg('Existen nodos con coordenadas duplicadas.','error');
+
+  for(const el of elements){
+    if(!nodes.find(n=>n.id===el.na)) return showMsg(`Barra B${el.id}: Nodo A (${el.na}) no existe.`,'error');
+    if(!nodes.find(n=>n.id===el.nb)) return showMsg(`Barra B${el.id}: Nodo B (${el.nb}) no existe.`,'error');
+    if(el.na===el.nb) return showMsg(`Barra B${el.id}: nodos A y B iguales.`,'error');
+  }
+
+  // Build K
+  const K=math.zeros(ndof,ndof).toArray();
+  for(const el of elements){
+    const ni=nMap[el.na],nj=nMap[el.nb];
+    const dx=nodes[nj].x-nodes[ni].x, dy=nodes[nj].y-nodes[ni].y;
+    const L=Math.sqrt(dx*dx+dy*dy);
+    if(L<1e-12){showMsg(`Barra B${el.id}: longitud cero.`,'error');return;}
+    const c=dx/L,s=dy/L,k=el.A*el.E*1e9/L;
+    const dofs=[2*ni,2*ni+1,2*nj,2*nj+1];
+    const km=[[c*c,c*s,-c*c,-c*s],[c*s,s*s,-c*s,-s*s],[-c*c,-c*s,c*c,c*s],[-c*s,-s*s,c*s,s*s]];
+    for(let r=0;r<4;r++) for(let co=0;co<4;co++) K[dofs[r]][dofs[co]]+=k*km[r][co];
+  }
+
+  // Load vector
+  const F=Array(ndof).fill(0);
+  loads.forEach(ld=>{const ni=nMap[ld.node];if(ni===undefined)return;F[2*ni]+=ld.fx*1000;F[2*ni+1]+=ld.fy*1000;});
+
+  // Restraints
+  const rest=[];
+  nodes.forEach((n,i)=>{
+    if(n.s==='pin'){rest.push(2*i,2*i+1);}
+    else if(n.s==='roller_h'){rest.push(2*i+1);}
+  });
+  if(rest.length===0) return showMsg('No hay apoyos. La estructura es inestable.','error');
+
+  const free=[];for(let i=0;i<ndof;i++) if(!rest.includes(i)) free.push(i);
+  if(free.length===0) return showMsg('Todos los DOF están restringidos.','error');
+
+  const Kff=free.map(r=>free.map(c=>K[r][c]));
+  const Ff=free.map(r=>F[r]);
+
+  let det;
+  try{det=math.det(math.matrix(Kff));}catch(e){det=0;}
+  if(Math.abs(det)<1e-6) return showMsg('Matriz singular: estructura inestable o mecanismo. Revisa apoyos y la regla 2n = m+r.','error');
+
+  let Uf;
+  try{Uf=math.lusolve(math.matrix(Kff),math.matrix(Ff)).valueOf().flat();}
+  catch(e){return showMsg('Error al resolver el sistema.','error');}
+
+  const U=Array(ndof).fill(0);
+  free.forEach((d,i)=>U[d]=Uf[i]);
+
+  // Internal forces
+  const forces={};
+  elements.forEach(el=>{
+    const ni=nMap[el.na],nj=nMap[el.nb];
+    const dx=nodes[nj].x-nodes[ni].x, dy=nodes[nj].y-nodes[ni].y;
+    const L=Math.sqrt(dx*dx+dy*dy),c=dx/L,s=dy/L;
+    const k=el.A*el.E*1e9/L;
+    forces[el.id]=(k*(c*(U[2*nj]-U[2*ni])+s*(U[2*nj+1]-U[2*ni+1])))/1000;
+  });
+
+  // Reactions
+  const KU=Array(ndof).fill(0);
+  for(let r=0;r<ndof;r++) for(let c=0;c<ndof;c++) KU[r]+=K[r][c]*U[c];
+  const reactions=[];
+  nodes.forEach((n,i)=>{
+    if(n.s!=='none'){
+      reactions.push({node:n.id,fx:rest.includes(2*i)?(KU[2*i]-F[2*i])/1000:0,fy:rest.includes(2*i+1)?(KU[2*i+1]-F[2*i+1])/1000:0});
+    }
+  });
+
+  const displacements=nodes.map((n,i)=>({node:n.id,u:U[2*i]*1000,v:U[2*i+1]*1000}));
+
+  results={forces,reactions,displacements,U};
+  renderCanvas();
+  renderResults();
+  showMsg(`✓ Cálculo completado — ${elements.length} barras analizadas.`,'success');
+}
+
+// ═══════════════════════════════════════════════════════════════════
+//  RESULTS & EFFICIENCY
+// ═══════════════════════════════════════════════════════════════════
+function renderResults() {
+  if(!results){
+    $('resultsContent').innerHTML='<div class="no-res">Calcule la estructura para ver resultados</div>';
+    $('resStatus').textContent='—';
+    return;
+  }
+  const tension=Object.values(results.forces).filter(f=>f>1e-6).length;
+  const compr=Object.values(results.forces).filter(f=>f<-1e-6).length;
+  $('resStatus').textContent=`↑${tension} tens  ↓${compr} comp`;
+
+  // Compute efficiency
+  const totalLength = elements.reduce((sum,el)=>{
+    const ni=nodes.find(n=>n.id===el.na),nj=nodes.find(n=>n.id===el.nb);
+    if(!ni||!nj)return sum;
+    const dx=nj.x-ni.x,dy=nj.y-ni.y;
+    return sum+Math.sqrt(dx*dx+dy*dy);
+  },0);
+  const dens=parseFloat($('fideoDens')?.value)||1.4; // g/m
+  const pesoTotal=totalLength*dens; // grams (assuming m scale → multiply by 1000 for real mm)
+  const cargaTest=parseFloat($('fideoLoad')?.value)||0.1; // kN
+  const efficiency=(cargaTest*1000000)/(pesoTotal||1); // N/g (×1000 kN→N, /g)
+  const effNorm=Math.min(efficiency/5000,1);
+  const effColor=effNorm>0.7?'var(--green)':effNorm>0.4?'var(--gold)':'var(--red)';
+
+  const dispRows=results.displacements.map(d=>`<tr>
+    <td style="color:var(--accent)">N${d.node}</td>
+    <td>${d.u.toFixed(4)}</td>
+    <td>${d.v.toFixed(4)}</td>
+  </tr>`).join('');
+  const forceRows=Object.entries(results.forces).map(([eid,f])=>{
+    const tag=f>1e-6?'tag-t':f<-1e-6?'tag-c':'tag-z';
+    const lbl=f>1e-6?'T':f<-1e-6?'C':'0';
+    return `<tr>
+      <td style="color:var(--purple)">B${eid}</td>
+      <td>${Math.abs(f).toFixed(4)}</td>
+      <td><span class="tag ${tag}">${lbl}</span></td>
+    </tr>`;
+  }).join('');
+  const reactRows=results.reactions.map(r=>`<tr>
+    <td style="color:var(--green)">N${r.node}</td>
+    <td>${r.fx.toFixed(4)}</td>
+    <td>${r.fy.toFixed(4)}</td>
+  </tr>`).join('');
+
+  $('resultsContent').innerHTML=`<div class="res-grid">
+    <div class="res-block">
+      <div class="res-sub">Desplazamientos (mm)</div>
+      <table class="rt"><thead><tr><th>Nodo</th><th>u</th><th>v</th></tr></thead><tbody>${dispRows}</tbody></table>
+      ${reactRows?`<div class="res-sub" style="margin-top:12px">Reacciones (kN)</div>
+      <table class="rt"><thead><tr><th>Nodo</th><th>Rx</th><th>Ry</th></tr></thead><tbody>${reactRows}</tbody></table>`:''}
+    </div>
+    <div class="res-block">
+      <div class="res-sub">Fuerzas Internas (kN)</div>
+      <table class="rt"><thead><tr><th>Barra</th><th>|P|</th><th>Estado</th></tr></thead><tbody>${forceRows}</tbody></table>
+      <div class="res-sub" style="margin-top:12px">⚖️ Eficiencia Estructural</div>
+      <div class="eff-val">${efficiency.toFixed(0)} <span class="eff-unit">N/g</span></div>
+      <div class="eff-bar-bg" style="margin-top:6px"><div class="eff-bar-fill" style="width:${effNorm*100}%;background:${effColor}"></div></div>
+      <div class="eff-label" style="margin-top:4px">Peso estimado fideo: ${pesoTotal.toFixed(2)} g · Carga: ${(cargaTest*1000).toFixed(0)} N</div>
+    </div>
+  </div>`;
+}
+
+// ═══════════════════════════════════════════════════════════════════
+//  EXPORT HTML REPORT
+// ═══════════════════════════════════════════════════════════════════
+function exportReport() {
+  if(!results){ showMsg('Primero calcule la estructura.','error'); return; }
+  const libName = activeLib ? TRUSS_LIBRARY[activeLib]?.name : 'Personalizada';
+  const now = new Date().toLocaleString('es-ES');
+  const dispRows=results.displacements.map(d=>`<tr><td>N${d.node}</td><td>(${nodes.find(n=>n.id===d.node)?.x},${nodes.find(n=>n.id===d.node)?.y})</td><td>${d.u.toFixed(6)}</td><td>${d.v.toFixed(6)}</td></tr>`).join('');
+  const forceRows=Object.entries(results.forces).map(([eid,f])=>{
+    const el=elements.find(e=>e.id==eid);
+    const status=f>1e-6?'TENSIÓN':f<-1e-6?'COMPRESIÓN':'CERO';
+    const color=f>1e-6?'#cc2200':f<-1e-6?'#1144cc':'#666';
+    return `<tr><td>B${eid}</td><td>${el?.na}→${el?.nb}</td><td style="color:${color};font-weight:700">${f.toFixed(6)}</td><td style="color:${color}">${status}</td></tr>`;
+  }).join('');
+  const reactRows=results.reactions.map(r=>`<tr><td>N${r.node}</td><td>${r.fx.toFixed(6)}</td><td>${r.fy.toFixed(6)}</td></tr>`).join('');
+
+  const html=`<!DOCTYPE html><html lang="es"><head><meta charset="UTF-8"><title>Reporte TrussLab Pro</title>
+<style>body{font-family:'Segoe UI',sans-serif;max-width:900px;margin:0 auto;padding:40px;color:#1a2030;background:#f8fafc;}
+h1{color:#0099cc;font-size:28px;margin-bottom:4px;}
+.meta{color:#666;font-size:13px;margin-bottom:32px;border-bottom:2px solid #e2e8f0;padding-bottom:16px;}
+h2{font-size:16px;color:#1a2030;margin:28px 0 12px;border-left:4px solid #0099cc;padding-left:12px;}
+table{width:100%;border-collapse:collapse;font-size:13px;margin-bottom:24px;}
+th{background:#0099cc;color:#fff;padding:8px 12px;text-align:left;}
+td{padding:7px 12px;border-bottom:1px solid #e2e8f0;}
+tr:nth-child(even) td{background:#f8fafc;}
+.footer{margin-top:40px;padding-top:16px;border-top:1px solid #e2e8f0;font-size:11px;color:#999;text-align:center;}
+</style></head><body>
+<h1>Reporte de Analisis Estructural</h1>
+<div class="meta"><strong>TrussLab Pro</strong> — Metodo de Rigidez Directa &nbsp;|&nbsp;
+  Tipologia: <strong>${libName}</strong> &nbsp;|&nbsp; Generado: ${now}<br>
+  Nodos: ${nodes.length} &nbsp;|&nbsp; Barras: ${elements.length} &nbsp;|&nbsp;
+  2n=${2*nodes.length} | m+r=${elements.length+nodes.reduce((s,n)=>s+(n.s==='pin'?2:n.s==='roller_h'?1:0),0)}
+</div>
+<h2>Topologia</h2>
+<table><thead><tr><th>Nodo</th><th>X (m)</th><th>Y (m)</th><th>Apoyo</th></tr></thead><tbody>
+${nodes.map(n=>`<tr><td>N${n.id}</td><td>${n.x}</td><td>${n.y}</td><td>${{none:'Ninguno',pin:'Pin (fijo)',roller_h:'Rodadura'}[n.s]}</td></tr>`).join('')}
+</tbody></table>
+<table><thead><tr><th>Barra</th><th>Nodo A</th><th>Nodo B</th><th>A (mm2)</th><th>E (GPa)</th></tr></thead><tbody>
+${elements.map(e=>`<tr><td>B${e.id}</td><td>N${e.na}</td><td>N${e.nb}</td><td>${(e.A*1e6).toFixed(2)}</td><td>${e.E}</td></tr>`).join('')}
+</tbody></table>
+<h2>Cargas Aplicadas</h2>
+<table><thead><tr><th>Nodo</th><th>Fx (kN)</th><th>Fy (kN)</th></tr></thead><tbody>
+${loads.map(l=>`<tr><td>N${l.node}</td><td>${l.fx}</td><td>${l.fy}</td></tr>`).join('')}
+</tbody></table>
+<h2>Desplazamientos Nodales</h2>
+<table><thead><tr><th>Nodo</th><th>Coordenadas</th><th>u (mm)</th><th>v (mm)</th></tr></thead><tbody>${dispRows}</tbody></table>
+<h2>Fuerzas Internas</h2>
+<table><thead><tr><th>Barra</th><th>Conecta</th><th>P (kN)</th><th>Estado</th></tr></thead><tbody>${forceRows}</tbody></table>
+<h2>Reacciones en Apoyos</h2>
+<table><thead><tr><th>Nodo</th><th>Rx (kN)</th><th>Ry (kN)</th></tr></thead><tbody>${reactRows}</tbody></table>
+<div class="footer">TrussLab Pro — Herramienta de analisis estructural para competencias universitarias de puentes de fideo</div>
+</body></html>`;
+
+  const blob=new Blob([html],{type:'text/html'});
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);
+  a.download=`trusslab_reporte_${libName.replace(/\s+/g,'_').toLowerCase()}.html`;
+  a.click();
+  URL.revokeObjectURL(a.href);
+  showMsg('✓ Reporte HTML exportado.','success');
+}
+
+// ═══════════════════════════════════════════════════════════════════
+//  EXPORT PDF — jsPDF puro (sin html2canvas, 100% cliente)
+// ═══════════════════════════════════════════════════════════════════
+async function exportPDF() {
+  if(!results){ showMsg('Primero calcule la estructura.','error'); return; }
+  const btn = $('pdfBtn');
+  btn.disabled = true;
+  btn.textContent = '⏳ Generando PDF...';
+
+  try {
+    const { jsPDF } = window.jspdf;
+    const doc = new jsPDF({ orientation:'portrait', unit:'mm', format:'a4' });
+    const W = 210, H = 297;
+    const ml = 18, mr = 18, mt = 20;
+    let y = mt;
+
+    const libName = activeLib ? TRUSS_LIBRARY[activeLib]?.name : 'Personalizada';
+    const now = new Date().toLocaleString('es-ES');
+
+    // ── Helpers ──────────────────────────────────────────────────
+    const hex2rgb = hex => {
+      const r = parseInt(hex.slice(1,3),16);
+      const g = parseInt(hex.slice(3,5),16);
+      const b = parseInt(hex.slice(5,7),16);
+      return [r,g,b];
+    };
+    const setFill = (hex) => { const [r,g,b]=hex2rgb(hex); doc.setFillColor(r,g,b); };
+    const setDraw = (hex) => { const [r,g,b]=hex2rgb(hex); doc.setDrawColor(r,g,b); };
+    const setTxt  = (hex) => { const [r,g,b]=hex2rgb(hex); doc.setTextColor(r,g,b); };
+
+    const checkPage = (need=10) => {
+      if(y + need > H - 15) {
+        doc.addPage();
+        y = mt;
+        drawPageHeader();
+      }
+    };
+
+    const drawPageHeader = () => {
+      setFill('#0a0c10'); doc.rect(0,0,W,10,'F');
+      doc.setFontSize(7); doc.setFont('helvetica','normal');
+      setTxt('#94a3b8');
+      doc.text('TrussLab Pro — Método de Rigidez Directa', ml, 7);
+      doc.text(libName, W-mr, 7, {align:'right'});
+    };
+
+    // ── COVER HEADER ─────────────────────────────────────────────
+    // Blue accent bar
+    setFill('#1a56db'); doc.rect(0, 0, W, 32, 'F');
+    // Orange stripe
+    setFill('#f05a28'); doc.rect(0, 32, W, 3, 'F');
+
+    doc.setFont('helvetica','bold');
+    doc.setFontSize(20);
+    setTxt('#ffffff');
+    doc.text('Reporte de Analisis Estructural', ml, 14);
+    doc.setFontSize(10);
+    doc.setFont('helvetica','normal');
+    setTxt('rgba(255,255,255,0.8)');
+    doc.text('Metodo de Rigidez Directa — Armadura Plana Estaticamente Determinada', ml, 22);
+    doc.text(`Tipologia: ${libName}  |  ${now}`, ml, 28);
+
+    y = 42;
+
+    // ── META PILLS ───────────────────────────────────────────────
+    const nRestr = nodes.reduce((s,n)=>s+(n.s==='pin'?2:n.s==='roller_h'?1:0),0);
+    const lhs = 2*nodes.length, rhs = elements.length + nRestr;
+    const isIso = lhs === rhs;
+    const pills = [
+      { label:`${nodes.length} Nodos`, col:'#1a56db' },
+      { label:`${elements.length} Barras`, col:'#f05a28' },
+      { label:`2n=${lhs} | m+r=${rhs}`, col: isIso?'#059669':'#dc2626' },
+      { label: isIso ? 'Isoestatica' : 'No determinada', col: isIso?'#059669':'#dc2626' },
+    ];
+    let px = ml;
+    pills.forEach(p => {
+      const pw = doc.getTextWidth(p.label) + 10;
+      const [r,g,b] = hex2rgb(p.col);
+      // Light background: blend with white at 88%
+      doc.setFillColor(Math.round(r*0.15+255*0.85), Math.round(g*0.15+255*0.85), Math.round(b*0.15+255*0.85));
+      doc.roundedRect(px, y, pw, 7, 1.5, 1.5, 'F');
+      doc.setDrawColor(r,g,b); doc.setLineWidth(0.3);
+      doc.roundedRect(px, y, pw, 7, 1.5, 1.5, 'S');
+      doc.setFontSize(7.5); doc.setFont('helvetica','bold');
+      setTxt(p.col);
+      doc.text(p.label, px + pw/2, y+4.8, {align:'center'});
+      px += pw + 4;
+    });
+    y += 12;
+
+    // ── TRUSS DIAGRAM ─────────────────────────────────────────────
+    // Render canvas to image at high resolution
+    const offCanvas = document.createElement('canvas');
+    const dpr2 = 3;
+    const cW = 520, cH = 260;
+    offCanvas.width = cW * dpr2;
+    offCanvas.height = cH * dpr2;
+    const octx = offCanvas.getContext('2d');
+
+    // White background
+    octx.fillStyle = '#ffffff';
+    octx.fillRect(0, 0, offCanvas.width, offCanvas.height);
+
+    // Blueprint grid
+    octx.strokeStyle = 'rgba(26,86,219,0.07)';
+    octx.lineWidth = 1;
+    const gsp = 30 * dpr2;
+    for(let gx=0; gx<offCanvas.width; gx+=gsp){octx.beginPath();octx.moveTo(gx,0);octx.lineTo(gx,offCanvas.height);octx.stroke();}
+    for(let gy=0; gy<offCanvas.height; gy+=gsp){octx.beginPath();octx.moveTo(0,gy);octx.lineTo(offCanvas.width,gy);octx.stroke();}
+
+    // Compute transform for off-canvas
+    const nodeMap2={};nodes.forEach(n=>nodeMap2[n.id]=n);
+    let mnX2=Infinity,mxX2=-Infinity,mnY2=Infinity,mxY2=-Infinity;
+    nodes.forEach(n=>{mnX2=Math.min(mnX2,n.x);mxX2=Math.max(mxX2,n.x);mnY2=Math.min(mnY2,n.y);mxY2=Math.max(mxY2,n.y);});
+    const padC = 80*dpr2;
+    const scaleC = Math.min((offCanvas.width-padC*2)/(mxX2-mnX2||1),(offCanvas.height-padC*2)/(mxY2-mnY2||1));
+    const oxC = offCanvas.width/2-(mxX2+mnX2)/2*scaleC;
+    const oyC = offCanvas.height/2+(mxY2+mnY2)/2*scaleC;
+    const toSC = (x,y) => ({x: oxC+x*scaleC, y: oyC-y*scaleC});
+
+    // Draw elements on off-canvas
+    elements.forEach(el=>{
+      const na=nodeMap2[el.na],nb=nodeMap2[el.nb];if(!na||!nb)return;
+      const pa=toSC(na.x,na.y),pb=toSC(nb.x,nb.y);
+      const fv=results.forces[el.id];
+      let col='rgba(26,86,219,0.5)',lw=2.5*dpr2,dash=[];
+      if(fv!==undefined){
+        col=fv>1e-6?'#dc2626':fv<-1e-6?'#1a56db':'#94a3b8';
+        lw=Math.abs(fv)<1e-6?1.5*dpr2:3*dpr2;
+        if(Math.abs(fv)<1e-6)dash=[8*dpr2,5*dpr2];
+      }
+      octx.save();octx.setLineDash(dash);octx.strokeStyle=col;octx.lineWidth=lw;octx.lineCap='round';
+      octx.beginPath();octx.moveTo(pa.x,pa.y);octx.lineTo(pb.x,pb.y);octx.stroke();octx.setLineDash([]);
+
+      // Force label on diagram
+      if(fv!==undefined){
+        const mx=(pa.x+pb.x)/2,my=(pa.y+pb.y)/2;
+        const ang=Math.atan2(pb.y-pa.y,pb.x-pa.x);
+        const lbl=`${Math.abs(fv)<1?Math.abs(fv).toFixed(3):Math.abs(fv).toFixed(2)}kN`;
+        octx.font=`bold ${9*dpr2}px Arial,sans-serif`;
+        octx.textAlign='center';octx.textBaseline='bottom';
+        const tw=octx.measureText(lbl).width+8*dpr2,th=12*dpr2;
+        octx.translate(mx,my);octx.rotate(ang);
+        octx.fillStyle='rgba(255,255,255,0.9)';
+        octx.beginPath();octx.roundRect(-tw/2,-th-3*dpr2,tw,th,3*dpr2);octx.fill();
+        octx.strokeStyle=col;octx.lineWidth=0.8*dpr2;octx.stroke();
+        octx.fillStyle=col;octx.fillText(lbl,0,-4*dpr2);
+      }
+      octx.restore();
+    });
+
+    // Load arrows on off-canvas
+    loads.forEach(ld=>{
+      const n=nodeMap2[ld.node];if(!n)return;
+      const p=toSC(n.x,n.y);const al=50*dpr2;
+      const drawArr2=(x1,y1,x2,y2,col)=>{
+        const ang=Math.atan2(y2-y1,x2-x1),hl=11*dpr2;
+        octx.save();octx.strokeStyle=col;octx.fillStyle=col;octx.lineWidth=2.5*dpr2;octx.lineCap='round';
+        octx.beginPath();octx.moveTo(x1,y1);octx.lineTo(x2,y2);octx.stroke();
+        octx.beginPath();octx.moveTo(x2,y2);octx.lineTo(x2-hl*Math.cos(ang-0.45),y2-hl*Math.sin(ang-0.45));octx.lineTo(x2-hl*Math.cos(ang+0.45),y2-hl*Math.sin(ang+0.45));octx.closePath();octx.fill();
+        octx.restore();
+      };
+      if(Math.abs(ld.fx)>1e-9) drawArr2(p.x-Math.sign(ld.fx)*al,p.y,p.x,p.y,'#f05a28');
+      if(Math.abs(ld.fy)>1e-9) drawArr2(p.x,p.y+Math.sign(ld.fy)*al,p.x,p.y,'#f05a28');
+    });
+
+    // Reaction arrows on off-canvas
+    results.reactions.forEach(r=>{
+      const n=nodeMap2[r.node];if(!n)return;
+      const p=toSC(n.x,n.y);const al=42*dpr2;
+      const drawArr2=(x1,y1,x2,y2,col)=>{
+        const ang=Math.atan2(y2-y1,x2-x1),hl=11*dpr2;
+        octx.save();octx.strokeStyle=col;octx.fillStyle=col;octx.lineWidth=2.5*dpr2;octx.lineCap='round';
+        octx.beginPath();octx.moveTo(x1,y1);octx.lineTo(x2,y2);octx.stroke();
+        octx.beginPath();octx.moveTo(x2,y2);octx.lineTo(x2-hl*Math.cos(ang-0.45),y2-hl*Math.sin(ang-0.45));octx.lineTo(x2-hl*Math.cos(ang+0.45),y2-hl*Math.sin(ang+0.45));octx.closePath();octx.fill();
+        octx.restore();
+      };
+      if(Math.abs(r.fx)>1e-6) drawArr2(p.x,p.y,p.x+Math.sign(r.fx)*al,p.y,'#059669');
+      if(Math.abs(r.fy)>1e-6) drawArr2(p.x,p.y,p.x,p.y-Math.sign(r.fy)*al,'#059669');
+    });
+
+    // Nodes on off-canvas
+    nodes.forEach(n=>{
+      const p=toSC(n.x,n.y),r=7*dpr2;
+      // Pin symbol
+      if(n.s==='pin'){
+        const s=14*dpr2;
+        octx.fillStyle='rgba(26,86,219,0.12)';octx.strokeStyle='#1a56db';octx.lineWidth=1.5*dpr2;
+        octx.beginPath();octx.moveTo(p.x,p.y+r);octx.lineTo(p.x-s,p.y+r+s);octx.lineTo(p.x+s,p.y+r+s);octx.closePath();octx.fill();octx.stroke();
+        octx.beginPath();octx.moveTo(p.x-s-4*dpr2,p.y+r+s);octx.lineTo(p.x+s+4*dpr2,p.y+r+s);octx.lineWidth=2.5*dpr2;octx.stroke();
+        for(let i=0;i<5;i++){const x0=p.x-s+i*(2*s/4);octx.beginPath();octx.moveTo(x0,p.y+r+s);octx.lineTo(x0-5*dpr2,p.y+r+s+7*dpr2);octx.lineWidth=1.5*dpr2;octx.stroke();}
+      } else if(n.s==='roller_h'){
+        const s=13*dpr2,wy=p.y+r+s+5*dpr2;
+        octx.fillStyle='rgba(240,90,40,0.1)';octx.strokeStyle='#f05a28';octx.lineWidth=1.5*dpr2;
+        octx.beginPath();octx.moveTo(p.x,p.y+r);octx.lineTo(p.x-s,p.y+r+s);octx.lineTo(p.x+s,p.y+r+s);octx.closePath();octx.fill();octx.stroke();
+        [-s*.6,s*.6].forEach(ox=>{octx.beginPath();octx.arc(p.x+ox,wy,3.5*dpr2,0,Math.PI*2);octx.fillStyle='#f05a28';octx.fill();});
+        octx.beginPath();octx.moveTo(p.x-s-7*dpr2,wy+5*dpr2);octx.lineTo(p.x+s+7*dpr2,wy+5*dpr2);octx.lineWidth=2.5*dpr2;octx.stroke();
+      }
+      // Node circle
+      octx.beginPath();octx.arc(p.x,p.y,r,0,Math.PI*2);
+      octx.fillStyle='#059669';octx.fill();
+      octx.strokeStyle='#ffffff';octx.lineWidth=2*dpr2;octx.stroke();
+      // Node label
+      octx.font=`bold ${10*dpr2}px Arial,sans-serif`;
+      octx.fillStyle='#0f1923';octx.textAlign='left';octx.textBaseline='bottom';
+      octx.fillText(`N${n.id}`,p.x+9*dpr2,p.y-3*dpr2);
+      octx.font=`${8.5*dpr2}px Arial,monospace`;
+      octx.fillStyle='#8fa3b8';
+      octx.fillText(`(${n.x},${n.y})`,p.x+9*dpr2,p.y+9*dpr2);
+    });
+
+    // Legend on off-canvas
+    const lgx=offCanvas.width-160*dpr2,lgy=10*dpr2,lgh=72*dpr2,lgw=150*dpr2;
+    octx.fillStyle='rgba(255,255,255,0.92)';
+    octx.strokeStyle='#e2e8f3';octx.lineWidth=dpr2;
+    octx.beginPath();octx.roundRect(lgx,lgy,lgw,lgh,5*dpr2);octx.fill();octx.stroke();
+    const lgItems=[['#dc2626','Tension'],['#1a56db','Compresion'],['#94a3b8','Fuerza cero'],['#059669','Reaccion'],['#f05a28','Carga']];
+    lgItems.forEach((it,i)=>{
+      const iy=lgy+8*dpr2+i*13*dpr2;
+      octx.strokeStyle=it[0];octx.lineWidth=2.5*dpr2;
+      octx.beginPath();octx.moveTo(lgx+8*dpr2,iy+4*dpr2);octx.lineTo(lgx+28*dpr2,iy+4*dpr2);octx.stroke();
+      octx.font=`${8*dpr2}px Arial,sans-serif`;octx.fillStyle='#2d3f52';octx.textAlign='left';octx.textBaseline='middle';
+      octx.fillText(it[1],lgx+33*dpr2,iy+4*dpr2);
+    });
+
+    // Convert off-canvas to image and embed in PDF
+    const imgData = offCanvas.toDataURL('image/png',1.0);
+    const imgW = W - ml - mr;
+    const imgH = imgW * (cH/cW);
+
+    // Diagram card background
+    setFill('#f8fafc'); doc.setDrawColor(226,232,240); doc.setLineWidth(0.4);
+    doc.roundedRect(ml-2, y-2, imgW+4, imgH+4, 3, 3, 'FD');
+    doc.addImage(imgData, 'PNG', ml, y, imgW, imgH);
+    y += imgH + 8;
+
+    // Diagram caption
+    doc.setFontSize(7.5); doc.setFont('helvetica','italic');
+    setTxt('#8fa3b8');
+    doc.text(`Fig. 1 — Diagrama de la armadura ${libName}. Rojo: tension | Azul: compresion | Verde: reacciones | Naranja: cargas`, ml, y);
+    y += 10;
+    drawPageHeader();
+
+    // ── SECTION: FUERZAS INTERNAS (tabla principal) ───────────────
+    checkPage(30);
+
+    // Section header
+    setFill('#1a56db'); doc.rect(ml, y, W-ml-mr, 7, 'F');
+    doc.setFontSize(9); doc.setFont('helvetica','bold'); setTxt('#ffffff');
+    doc.text('FUERZAS INTERNAS EN LAS BARRAS', ml+4, y+5);
+    y += 9;
+
+    // Table header
+    const cols = [
+      { label:'Barra',  x:ml,      w:18 },
+      { label:'N. Inicial', x:ml+18,  w:22 },
+      { label:'N. Final',   x:ml+40,  w:22 },
+      { label:'Long. (m)',  x:ml+62,  w:24 },
+      { label:'P (kN)',     x:ml+86,  w:30 },
+      { label:'|P| (kN)',   x:ml+116, w:28 },
+      { label:'Estado',     x:ml+144, w:30 },
+    ];
+
+    setFill('#e8edf5'); doc.setDrawColor(180,196,220); doc.setLineWidth(0.2);
+    doc.rect(ml, y, W-ml-mr, 6, 'FD');
+    doc.setFontSize(7.5); doc.setFont('helvetica','bold'); setTxt('#2d3f52');
+    cols.forEach(c => doc.text(c.label, c.x+1, y+4.3));
+    y += 6;
+
+    // Table rows
+    Object.entries(results.forces).forEach(([eid,fv],i) => {
+      checkPage(7);
+      const el = elements.find(e=>e.id==eid);
+      const na = nodes.find(n=>n.id===el?.na);
+      const nb = nodes.find(n=>n.id===el?.nb);
+      const L = na&&nb ? Math.sqrt((nb.x-na.x)**2+(nb.y-na.y)**2).toFixed(3) : '—';
+      const isT = fv>1e-6, isC=fv<-1e-6;
+      const stColor = isT?'#dc2626':isC?'#1a56db':'#64748b';
+      const stLabel = isT?'TENSION':isC?'COMPRESION':'CERO';
+
+      // Row background
+      if(i%2===0){ setFill('#f0f4f8'); doc.rect(ml, y, W-ml-mr, 6,'F'); }
+
+      // State pill background
+      const pillW = 28, pillX = cols[6].x;
+      const [pr,pg,pb2] = hex2rgb(stColor);
+      // Light tinted background (blend with white)
+      doc.setFillColor(Math.round(pr*0.15+255*0.85), Math.round(pg*0.15+255*0.85), Math.round(pb2*0.15+255*0.85));
+      doc.roundedRect(pillX+0.5, y+0.8, pillW-1, 4.4, 1, 1, 'F');
+
+      doc.setFontSize(7.5); doc.setFont('helvetica','normal'); setTxt('#0f1923');
+      doc.text(`B${eid}`,             cols[0].x+1, y+4.2);
+      doc.text(`N${el?.na}`,          cols[1].x+1, y+4.2);
+      doc.text(`N${el?.nb}`,          cols[2].x+1, y+4.2);
+      doc.text(`${L}`,                cols[3].x+1, y+4.2);
+      setTxt(stColor);
+      doc.setFont('helvetica','bold');
+      doc.text(`${fv.toFixed(4)}`,    cols[4].x+1, y+4.2);
+      doc.text(`${Math.abs(fv).toFixed(4)}`, cols[5].x+1, y+4.2);
+      doc.setFontSize(6.5);
+      doc.text(stLabel, pillX + pillW/2, y+3.5, {align:'center'});
+      doc.setFont('helvetica','normal'); doc.setFontSize(7.5); setTxt('#0f1923');
+
+      // Row bottom line
+      doc.setDrawColor(220,230,240); doc.setLineWidth(0.2);
+      doc.line(ml, y+6, W-mr, y+6);
+      y += 6;
+    });
+
+    y += 6;
+
+    // ── SECTION: REACCIONES EN APOYOS ────────────────────────────
+    checkPage(30);
+    setFill('#059669'); doc.rect(ml, y, W-ml-mr, 7, 'F');
+    doc.setFontSize(9); doc.setFont('helvetica','bold'); setTxt('#ffffff');
+    doc.text('REACCIONES EN APOYOS', ml+4, y+5);
+    y += 9;
+
+    const rCols = [
+      {label:'Nodo', x:ml,    w:25},
+      {label:'Tipo apoyo', x:ml+25, w:40},
+      {label:'Rx (kN)',    x:ml+65, w:35},
+      {label:'Ry (kN)',    x:ml+100,w:35},
+      {label:'|R| (kN)',   x:ml+135,w:35},
+    ];
+    setFill('#e8f5ef'); doc.rect(ml, y, W-ml-mr, 6, 'F');
+    doc.setFontSize(7.5); doc.setFont('helvetica','bold'); setTxt('#2d3f52');
+    rCols.forEach(c=>doc.text(c.label,c.x+1,y+4.3));
+    y += 6;
+
+    results.reactions.forEach((r,i)=>{
+      checkPage(7);
+      const nd = nodes.find(n=>n.id===r.node);
+      const tipo = nd?.s==='pin'?'Pin (fijo)':'Rodadura H';
+      const mag = Math.sqrt(r.fx**2+r.fy**2);
+      if(i%2===0){ setFill('#f0faf5'); doc.rect(ml,y,W-ml-mr,6,'F'); }
+      doc.setFont('helvetica','normal'); setTxt('#0f1923');
+      doc.text(`N${r.node}`,          rCols[0].x+1, y+4.2);
+      doc.text(tipo,                   rCols[1].x+1, y+4.2);
+      setTxt('#059669'); doc.setFont('helvetica','bold');
+      doc.text(`${r.fx.toFixed(4)}`,  rCols[2].x+1, y+4.2);
+      doc.text(`${r.fy.toFixed(4)}`,  rCols[3].x+1, y+4.2);
+      doc.text(`${mag.toFixed(4)}`,   rCols[4].x+1, y+4.2);
+      doc.setFont('helvetica','normal'); setTxt('#0f1923');
+      doc.setDrawColor(220,240,230); doc.setLineWidth(0.2);
+      doc.line(ml,y+6,W-mr,y+6);
+      y += 6;
+    });
+    y += 6;
+
+    // ── SECTION: DESPLAZAMIENTOS ──────────────────────────────────
+    checkPage(30);
+    setFill('#f05a28'); doc.rect(ml, y, W-ml-mr, 7, 'F');
+    doc.setFontSize(9); doc.setFont('helvetica','bold'); setTxt('#ffffff');
+    doc.text('DESPLAZAMIENTOS NODALES', ml+4, y+5);
+    y += 9;
+
+    const dCols = [
+      {label:'Nodo', x:ml,    w:20},
+      {label:'Coordenadas', x:ml+20, w:40},
+      {label:'u (mm)',  x:ml+60, w:40},
+      {label:'v (mm)',  x:ml+100,w:40},
+      {label:'|d| (mm)',x:ml+140,w:34},
+    ];
+    setFill('#fff0eb'); doc.rect(ml, y, W-ml-mr, 6, 'F');
+    doc.setFontSize(7.5); doc.setFont('helvetica','bold'); setTxt('#2d3f52');
+    dCols.forEach(c=>doc.text(c.label,c.x+1,y+4.3));
+    y += 6;
+
+    results.displacements.forEach((d,i)=>{
+      checkPage(7);
+      const nd = nodes.find(n=>n.id===d.node);
+      const mag = Math.sqrt(d.u**2+d.v**2);
+      if(i%2===0){ setFill('#fff8f5'); doc.rect(ml,y,W-ml-mr,6,'F'); }
+      doc.setFont('helvetica','normal'); setTxt('#0f1923');
+      doc.text(`N${d.node}`,                    dCols[0].x+1,y+4.2);
+      doc.text(`(${nd?.x}, ${nd?.y})`,          dCols[1].x+1,y+4.2);
+      setTxt('#f05a28'); doc.setFont('helvetica','bold');
+      doc.text(`${d.u.toFixed(6)}`,             dCols[2].x+1,y+4.2);
+      doc.text(`${d.v.toFixed(6)}`,             dCols[3].x+1,y+4.2);
+      doc.text(`${mag.toFixed(6)}`,             dCols[4].x+1,y+4.2);
+      doc.setFont('helvetica','normal'); setTxt('#0f1923');
+      doc.setDrawColor(240,220,210); doc.setLineWidth(0.2);
+      doc.line(ml,y+6,W-mr,y+6);
+      y += 6;
+    });
+    y += 8;
+
+    // ── SECTION: TOPOLOGIA ────────────────────────────────────────
+    checkPage(50);
+    setFill('#2d3f52'); doc.rect(ml, y, W-ml-mr, 7, 'F');
+    doc.setFontSize(9); doc.setFont('helvetica','bold'); setTxt('#ffffff');
+    doc.text('TOPOLOGIA — NODOS Y ELEMENTOS', ml+4, y+5);
+    y += 9;
+
+    // Nodes mini-table (half width)
+    const hw = (W-ml-mr-6)/2;
+    setFill('#eef1f7'); doc.rect(ml, y, hw, 6, 'F');
+    doc.setFontSize(7); doc.setFont('helvetica','bold'); setTxt('#2d3f52');
+    doc.text('Nodo', ml+2,y+4); doc.text('X',ml+22,y+4); doc.text('Y',ml+36,y+4); doc.text('Apoyo',ml+50,y+4);
+    y += 6;
+    nodes.forEach((n,i)=>{
+      checkPage(6);
+      if(i%2===0){ setFill('#f8fafc'); doc.rect(ml,y,hw,5.5,'F'); }
+      doc.setFont('helvetica','normal'); setTxt('#0f1923');
+      doc.text(`N${n.id}`, ml+2,y+4); doc.text(`${n.x}`,ml+22,y+4); doc.text(`${n.y}`,ml+36,y+4);
+      const stT={none:'Ninguno',pin:'Pin',roller_h:'Rodadura'}[n.s]||n.s;
+      doc.text(stT,ml+50,y+4);
+      doc.setDrawColor(220,228,240); doc.setLineWidth(0.2); doc.line(ml,y+5.5,ml+hw,y+5.5);
+      y += 5.5;
+    });
+
+    // ── FOOTER on all pages ───────────────────────────────────────
+    const totalPages = doc.internal.getNumberOfPages();
+    for(let p=1;p<=totalPages;p++){
+      doc.setPage(p);
+      setFill('#0f1923'); doc.rect(0, H-10, W, 10, 'F');
+      doc.setFontSize(6.5); doc.setFont('helvetica','normal'); setTxt('#94a3b8');
+      doc.text('TrussLab Pro — Metodo de Rigidez Directa — Herramienta para competencias universitarias de puentes de fideo', ml, H-4);
+      doc.text(`Pagina ${p} de ${totalPages}`, W-mr, H-4, {align:'right'});
+    }
+
+    // ── SAVE ─────────────────────────────────────────────────────
+    const filename = `trusslab_${libName.replace(/\s+/g,'_').toLowerCase()}_${Date.now()}.pdf`;
+    doc.save(filename);
+    showMsg(`✓ PDF generado: ${filename}`, 'success');
+
+  } catch(err) {
+    console.error(err);
+    showMsg('Error al generar PDF. Verifica que jsPDF esté disponible.','error');
+  } finally {
+    btn.disabled = false;
+    btn.textContent = '📥 Descargar PDF';
+  }
+}
+
+// ═══════════════════════════════════════════════════════════════════
+//  MESSAGES
+// ═══════════════════════════════════════════════════════════════════
+function showMsg(text,type){const b=$('msgBox');b.textContent=text;b.className='msg '+type;}
+function clearMsg(){const b=$('msgBox');b.className='msg';b.textContent='';}
+
+// ═══════════════════════════════════════════════════════════════════
+//  ZOOM / PAN
+// ═══════════════════════════════════════════════════════════════════
+const canvasWrap=$('canvasWrap');
+canvasWrap.addEventListener('wheel',e=>{e.preventDefault();zoom=Math.min(Math.max(zoom*(e.deltaY<0?1.12:0.89),0.1),25);renderCanvas();},{passive:false});
+canvasWrap.addEventListener('mousedown',e=>{dragging=true;lastMx=e.clientX;lastMy=e.clientY;canvas.style.cursor='grabbing';});
+window.addEventListener('mouseup',()=>{dragging=false;canvas.style.cursor='crosshair';});
+window.addEventListener('mousemove',e=>{if(!dragging)return;panX+=e.clientX-lastMx;panY+=e.clientY-lastMy;lastMx=e.clientX;lastMy=e.clientY;renderCanvas();});
+let ltd=null;
+canvasWrap.addEventListener('touchstart',e=>{if(e.touches.length===2){const dx=e.touches[0].clientX-e.touches[1].clientX,dy=e.touches[0].clientY-e.touches[1].clientY;ltd=Math.sqrt(dx*dx+dy*dy);}else{dragging=true;lastMx=e.touches[0].clientX;lastMy=e.touches[0].clientY;}});
+canvasWrap.addEventListener('touchmove',e=>{e.preventDefault();if(e.touches.length===2&&ltd){const dx=e.touches[0].clientX-e.touches[1].clientX,dy=e.touches[0].clientY-e.touches[1].clientY,d=Math.sqrt(dx*dx+dy*dy);zoom=Math.min(Math.max(zoom*d/ltd,0.1),25);ltd=d;renderCanvas();}else if(dragging){panX+=e.touches[0].clientX-lastMx;panY+=e.touches[0].clientY-lastMy;lastMx=e.touches[0].clientX;lastMy=e.touches[0].clientY;renderCanvas();}},{passive:false});
+canvasWrap.addEventListener('touchend',()=>{dragging=false;ltd=null;});
+$('zoomIn').onclick=()=>{zoom=Math.min(zoom*1.25,25);renderCanvas();};
+$('zoomOut').onclick=()=>{zoom=Math.max(zoom*0.8,0.1);renderCanvas();};
+$('zoomFit').onclick=()=>{zoom=1;panX=0;panY=0;renderCanvas();};
+
+// ═══════════════════════════════════════════════════════════════════
+//  THEME
+// ═══════════════════════════════════════════════════════════════════
+function toggleTheme(){
+  const html=document.documentElement;
+  const next=html.getAttribute('data-theme')==='dark'?'light':'dark';
+  html.setAttribute('data-theme',next);
+  document.querySelectorAll('.theme-btn').forEach(b=>b.textContent=next==='dark'?'☀️':'🌙');
+  renderCanvas();
+  drawMiniPreviews();
+}
+$('themeToggle').onclick=toggleTheme;
+$('themeToggleApp').onclick=toggleTheme;
+
+function drawMiniPreviews(){
+  document.querySelectorAll('#libraryGrid .truss-card').forEach((card,i)=>{
+    const key=Object.keys(TRUSS_LIBRARY)[i];
+    drawMiniTruss(card.querySelector('canvas'),TRUSS_LIBRARY[key]);
+  });
+}
+
+// ═══════════════════════════════════════════════════════════════════
+//  MODAL
+// ═══════════════════════════════════════════════════════════════════
+function openModal(){$('advisoryModal').style.display='flex';}
+function closeModal(){$('advisoryModal').style.display='none';}
+function closeModalOutside(e){if(e.target===$('advisoryModal'))closeModal();}
+function submitAdvisory(){
+  const name=$('mName').value.trim(),email=$('mEmail').value.trim();
+  if(!name||!email){alert('Por favor ingresa nombre y correo.');return;}
+  // In production: replace with real form endpoint (Formspree, EmailJS, etc.)
+  const subject=encodeURIComponent('Solicitud de Asesoría — TrussLab Pro');
+  const body=encodeURIComponent(`Nombre: ${name}\nCorreo: ${email}\nUniversidad: ${$('mUni').value}\n\nMensaje:\n${$('mMsg').value}`);
+  window.open(`mailto:tuemail@ejemplo.com?subject=${subject}&body=${body}`);
+  closeModal();
+  alert('✓ ¡Solicitud enviada! Te contactaremos en menos de 24 horas.');
+}
+
+// ═══════════════════════════════════════════════════════════════════
+//  HERO CANVAS — animated Warren demo
+// ═══════════════════════════════════════════════════════════════════
+function drawHeroCanvas(){
+  const hc=$('heroCanvas');
+  if(!hc)return;
+  const hctx=hc.getContext('2d');
+  hc.width=hc.offsetWidth*devicePixelRatio;
+  hc.height=hc.offsetHeight*devicePixelRatio;
+  const W=hc.width,H=hc.height,dpr=devicePixelRatio;
+  const isDark=document.documentElement.getAttribute('data-theme')==='dark';
+  hctx.fillStyle=isDark?'#07090e':'#f2f5fa';
+  hctx.fillRect(0,0,W,H);
+  const lib=TRUSS_LIBRARY.warren;
+  const xs=lib.nodes.map(n=>n.x),ys=lib.nodes.map(n=>n.y);
+  const mnX=Math.min(...xs),mxX=Math.max(...xs),mnY=Math.min(...ys),mxY=Math.max(...ys);
+  const pad=40*dpr;
+  const sc=Math.min((W-pad*2)/(mxX-mnX),(H-pad*2)/(mxY-mnY));
+  const ox=pad+(W-pad*2-(mxX-mnX)*sc)/2,oy=H-pad-(H-pad*2-(mxY-mnY)*sc)/2;
+  const toS=(x,y)=>({x:ox+(x-mnX)*sc,y:oy-(y-mnY)*sc});
+  const nm={};lib.nodes.forEach(n=>nm[n.id]=n);
+
+  // Fake colors for demo
+  const fakeForces={1:-40,2:-40,3:32,4:32,5:-18,6:-18,7:28};
+  lib.elems.forEach((e,i)=>{
+    const a=nm[e.na],b=nm[e.nb];const pa=toS(a.x,a.y),pb=toS(b.x,b.y);
+    const f=fakeForces[i+1]||0;
+    hctx.strokeStyle=f>0?'#ff4444':f<0?'#4488ff':'rgba(0,212,255,0.5)';
+    hctx.lineWidth=2.5*dpr;hctx.beginPath();hctx.moveTo(pa.x,pa.y);hctx.lineTo(pb.x,pb.y);hctx.stroke();
+  });
+  lib.nodes.forEach(n=>{
+    const p=toS(n.x,n.y);
+    hctx.beginPath();hctx.arc(p.x,p.y,5*dpr,0,Math.PI*2);
+    hctx.fillStyle=n.s!=='none'?'#00e676':'#00d4ff';hctx.fill();
+  });
+  // Labels
+  hctx.font=`bold ${11*dpr}px 'JetBrains Mono',monospace`;
+  hctx.fillStyle='rgba(0,212,255,0.7)';hctx.textAlign='center';
+  hctx.fillText('Warren Truss — Análisis completado ✓',W/2,H-14*dpr);
+}
+
+// ═══════════════════════════════════════════════════════════════════
+//  BUTTON BINDINGS
+// ═══════════════════════════════════════════════════════════════════
+$('addNodeBtn').onclick=()=>addNode();
+$('addElemBtn').onclick=()=>addElem();
+$('addLoadBtn').onclick=()=>addLoad();
+$('calcBtn').onclick=()=>solve();
+$('exportBtn').onclick=exportReport;
+$('pdfBtn').onclick=exportPDF;
+$('clearBtn').onclick=clearAll;
+
+canvas.style.cursor='crosshair';
+
+// ═══════════════════════════════════════════════════════════════════
+//  INIT
+// ═══════════════════════════════════════════════════════════════════
+buildLandingLibrary();
+buildAppLibBar();
+drawHeroCanvas();
+window.addEventListener('resize',drawHeroCanvas);
+</script>
+</body>
+</html>
